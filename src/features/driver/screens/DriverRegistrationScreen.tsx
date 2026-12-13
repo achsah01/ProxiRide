@@ -1,6 +1,12 @@
+
 import React, { useState } from 'react';
-import { Alert, Text, StyleSheet } from 'react-native';
+import {
+  Alert,
+  Text,
+  StyleSheet,
+} from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+
 import { RootStackParamList } from '../../../navigation/types';
 import {
   DriverPage,
@@ -8,6 +14,7 @@ import {
   DriverField,
 } from '../components/DriverUI';
 import colors from '../../../theme/colors';
+import { createDemoUser } from '../../../services/api/userApi';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -17,36 +24,74 @@ type Props = NativeStackScreenProps<
 const DriverRegistrationScreen = ({ navigation }: Props) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleContinue = () => {
-    if (!name.trim() || !email.trim() || !phone.trim()) {
-      Alert.alert('Missing details', 'Please complete all fields.');
+  const handleContinue = async () => {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanName || !cleanEmail) {
+      Alert.alert(
+        'Missing details',
+        'Please enter your name and college email.',
+      );
       return;
     }
 
-    if (!email.includes('@')) {
-      Alert.alert('Invalid email', 'Please enter a valid college email.');
+    const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
+
+    if (!emailIsValid) {
+      Alert.alert(
+        'Invalid email',
+        'Please enter a valid email address.',
+      );
       return;
     }
 
-    navigation.navigate('DriverEmailVerification', {
-      email: email.trim().toLowerCase(),
-    });
+    setSubmitting(true);
+
+    try {
+      await createDemoUser(cleanEmail, cleanName);
+
+      Alert.alert(
+        'Demo account created',
+        'Your demo driver account has been saved. Email verification is the next demo step.',
+        [
+          {
+            text: 'Continue',
+            onPress: () => {
+              navigation.navigate('DriverEmailVerification', {
+                email: cleanEmail,
+              });
+            },
+          },
+        ],
+      );
+    } catch (err) {
+      Alert.alert(
+        'Registration unsuccessful',
+        err instanceof Error
+          ? `${err.message}\n\nIf this email already has an account, try signing in instead.`
+          : 'Could not create the demo account. Please try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <DriverPage>
       <Text style={styles.title}>Driver Registration</Text>
+
       <Text style={styles.subtitle}>
-        Create your PROXI-RIDE driver account.
+        Create your PROXI-RIDE demo driver account.
       </Text>
 
       <DriverField
         label="Full name"
         value={name}
         onChangeText={setName}
-        placeholder="Enter your full name"
+        placeholder="Enter your name"
       />
 
       <DriverField
@@ -57,21 +102,19 @@ const DriverRegistrationScreen = ({ navigation }: Props) => {
         keyboardType="email-address"
       />
 
-      <DriverField
-        label="Phone number"
-        value={phone}
-        onChangeText={setPhone}
-        placeholder="Enter phone number"
-        keyboardType="phone-pad"
-      />
-
       <DriverButton
-        label="Continue to email verification"
+        label={
+          submitting
+            ? 'Creating account...'
+            : 'Continue to email verification'
+        }
         onPress={handleContinue}
+        disabled={submitting}
       />
 
       <Text style={styles.note}>
-        Demo stage: registration details are not yet saved to a backend.
+        Demo only: this creates a test account in the development
+        database. It does not verify college enrollment or email ownership.
       </Text>
     </DriverPage>
   );
@@ -93,6 +136,7 @@ const styles = StyleSheet.create({
   note: {
     color: colors.secondaryText,
     fontSize: 12,
+    lineHeight: 18,
     marginTop: 18,
     textAlign: 'center',
   },

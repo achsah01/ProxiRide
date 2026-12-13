@@ -1,17 +1,21 @@
+
 import React from 'react';
 import {
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  StatusBar,
 } from 'react-native';
 
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../../navigation/types';
-import { mockRides } from '../mockRides';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../../navigation/types';
+
+import { useRides } from '../../../context/RideContext';
+import AppHeader from '../../../components/common/AppHeader';
 import colors from '../../../theme/colors';
+import spacing from '../../../theme/spacing';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -19,20 +23,36 @@ type Props = NativeStackScreenProps<
 >;
 
 const RideDetailsScreen = ({ navigation, route }: Props) => {
-  const ride = mockRides.find(
-    item => item.id === route.params.rideId,
-  );
+  const { rideId } = route.params;
+  const { getRideById } = useRides();
+
+  const ride = getRideById(rideId);
 
   if (!ride) {
     return (
       <View style={styles.container}>
-        <Text>Ride not found.</Text>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>Go Back</Text>
-        </TouchableOpacity>
+        <StatusBar barStyle="dark-content" />
+        <AppHeader title="Ride details" subtitle="Ride information" />
+
+        <View style={styles.messageCard}>
+          <Text style={styles.messageTitle}>Ride not found</Text>
+          <Text style={styles.message}>
+            This ride may no longer be available in the demo list.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.buttonText}>Go Back</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
+
+  const canPreviewBooking =
+    ride.status === 'upcoming' && ride.availableSeats > 0;
 
   return (
     <ScrollView style={styles.container}>
@@ -40,76 +60,71 @@ const RideDetailsScreen = ({ navigation, route }: Props) => {
 
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>← Back to rides</Text>
+          <Text style={styles.back}>← Back</Text>
         </TouchableOpacity>
+
         <Text style={styles.heading}>Ride Details</Text>
         <Text style={styles.subheading}>
-          Review the ride before continuing.
+          Review this sample ride before continuing
         </Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Driver information</Text>
-
-        <View style={styles.driverRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {ride.driver.charAt(0)}
-            </Text>
-          </View>
-
-          <View style={{ flex: 1 }}>
-            <Text style={styles.driverName}>{ride.driver}</Text>
-            <Text style={styles.muted}>★ {ride.rating} rating</Text>
-          </View>
-
-          <Text style={styles.verified}>
-            {ride.verified ? '✓ Verified*' : 'Pending'}
-          </Text>
-        </View>
-
-        <Text style={styles.sectionTitle}>Journey details</Text>
-
-        <Text style={styles.detailLabel}>PICKUP</Text>
-        <Text style={styles.detailValue}>● {ride.pickup}</Text>
-
-        <Text style={styles.detailLabel}>DROP</Text>
-        <Text style={styles.detailValue}>● {ride.drop}</Text>
-
-        <Text style={styles.detailLabel}>DEPARTURE</Text>
-        <Text style={styles.detailValue}>{ride.departure}</Text>
-
-        <Text style={styles.detailLabel}>EXPECTED ARRIVAL</Text>
-        <Text style={styles.detailValue}>{ride.arrival}</Text>
-
-        <Text style={styles.sectionTitle}>Vehicle details</Text>
-        <Text style={styles.detailValue}>🛵 {ride.vehicle}</Text>
-        <Text style={styles.muted}>
-          {ride.vehicleNumber} (sample number)
+        <Text style={styles.label}>DRIVER</Text>
+        <Text style={styles.driver}>{ride.driverName}</Text>
+        <Text style={styles.demoNotice}>
+          Demo driver · Identity not verified
         </Text>
 
-        <View style={styles.priceRow}>
-          <Text style={styles.priceLabel}>Price per seat</Text>
-          <Text style={styles.price}>₹{ride.price}</Text>
-        </View>
+        <View style={styles.divider} />
 
-        <Text style={styles.disclaimer}>
-          *All ride and verification details on this screen are
-          demonstration data. Real verification must be checked
-          from the backend.
+        <Text style={styles.label}>ROUTE</Text>
+        <Text style={styles.route}>{ride.pickup}</Text>
+        <Text style={styles.routeArrow}>↓</Text>
+        <Text style={styles.route}>{ride.drop}</Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.label}>DEPARTURE</Text>
+        <Text style={styles.value}>{ride.departureTime}</Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.label}>AVAILABLE DEMO SEATS</Text>
+        <Text style={styles.value}>{ride.availableSeats}</Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.label}>FARE PER SEAT</Text>
+        <Text style={styles.price}>₹{ride.farePerSeat}</Text>
+      </View>
+
+      <View style={styles.noticeCard}>
+        <Text style={styles.noticeTitle}>Demo information</Text>
+        <Text style={styles.noticeText}>
+          This ride is sample data. No real driver, vehicle, booking,
+          payment, or seat reservation has been verified or created.
         </Text>
       </View>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() =>
-          navigation.navigate('BookingConfirmation', {
-            rideId: ride.id,
-          })
-        }
-      >
-        <Text style={styles.buttonText}>Continue to Booking →</Text>
-      </TouchableOpacity>
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={[
+            styles.button,
+            !canPreviewBooking && styles.disabledButton,
+          ]}
+          disabled={!canPreviewBooking}
+          onPress={() =>
+            navigation.navigate('BookingConfirmation', {
+              rideId: ride.id,
+            })
+          }
+        >
+          <Text style={styles.buttonText}>
+            {canPreviewBooking ? 'Continue to Booking Preview' : 'Not Available'}
+          </Text>
+        </TouchableOpacity>
+      </View>
     </ScrollView>
   );
 };
@@ -120,116 +135,125 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    padding: 20,
+    padding: spacing.xl,
   },
   back: {
     color: colors.primary,
+    fontSize: 15,
     fontWeight: '700',
-    fontSize: 14,
-    marginBottom: 18,
+    marginBottom: spacing.lg,
   },
   heading: {
-    fontSize: 25,
     color: colors.text,
+    fontSize: 25,
     fontWeight: '800',
   },
   subheading: {
     color: colors.secondaryText,
-    marginTop: 5,
+    marginTop: spacing.xs,
   },
   card: {
     backgroundColor: colors.white,
-    marginHorizontal: 20,
-    padding: 18,
+    marginHorizontal: spacing.lg,
+    padding: spacing.xl,
     borderRadius: 18,
   },
-  sectionTitle: {
+  label: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  driver: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: spacing.sm,
+  },
+  demoNotice: {
+    color: colors.warning,
+    fontSize: 12,
+    marginTop: spacing.xs,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.lg,
+  },
+  route: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+    marginTop: spacing.sm,
+  },
+  routeArrow: {
+    color: colors.primary,
+    fontSize: 20,
+    marginTop: spacing.xs,
+  },
+  value: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '800',
-    marginTop: 12,
-    marginBottom: 15,
-  },
-  driverRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  avatar: {
-    width: 45,
-    height: 45,
-    borderRadius: 23,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  avatarText: {
-    fontSize: 20,
-    color: colors.primaryDark,
-    fontWeight: '800',
-  },
-  driverName: {
-    color: colors.text,
-    fontWeight: '800',
-    fontSize: 15,
-  },
-  muted: {
-    color: colors.secondaryText,
-    fontSize: 12,
-    marginTop: 5,
-  },
-  verified: {
-    color: colors.success,
     fontWeight: '700',
-    fontSize: 11,
-  },
-  detailLabel: {
-    color: colors.secondaryText,
-    fontSize: 10,
-    fontWeight: '800',
-    marginTop: 13,
-  },
-  detailValue: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 6,
-  },
-  priceRow: {
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    marginTop: 20,
-    paddingTop: 17,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  priceLabel: {
-    color: colors.text,
-    fontWeight: '700',
+    marginTop: spacing.sm,
   },
   price: {
     color: colors.primary,
-    fontSize: 22,
+    fontSize: 25,
     fontWeight: '900',
+    marginTop: spacing.sm,
   },
-  disclaimer: {
+  noticeCard: {
+    backgroundColor: colors.white,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: 14,
+  },
+  noticeTitle: {
+    color: colors.warning,
+    fontWeight: '800',
+    fontSize: 15,
+  },
+  noticeText: {
     color: colors.secondaryText,
-    fontSize: 10,
-    lineHeight: 16,
-    marginTop: 18,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: spacing.sm,
+  },
+  footer: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
   },
   button: {
-    margin: 20,
     backgroundColor: colors.primary,
-    borderRadius: 13,
-    padding: 16,
+    padding: spacing.lg,
+    borderRadius: 12,
     alignItems: 'center',
+  },
+  disabledButton: {
+    backgroundColor: colors.disabled,
   },
   buttonText: {
     color: colors.white,
     fontWeight: '800',
-    fontSize: 15,
+    fontSize: 14,
+  },
+  messageCard: {
+    margin: spacing.lg,
+    padding: spacing.xl,
+    backgroundColor: colors.white,
+    borderRadius: 16,
+  },
+  messageTitle: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  message: {
+    color: colors.secondaryText,
+    marginTop: spacing.sm,
+    lineHeight: 20,
   },
 });
 

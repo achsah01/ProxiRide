@@ -1,13 +1,15 @@
+
 import React from 'react';
 import { Text, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+
 import { RootStackParamList } from '../../../navigation/types';
 import {
   DriverPage,
   DriverButton,
   DriverCard,
 } from '../components/DriverUI';
-import { driverStatus } from '../driverStatus';
+import { driverStatus, canPublishRides } from '../driverStatus';
 import colors from '../../../theme/colors';
 
 type Props = NativeStackScreenProps<
@@ -18,37 +20,49 @@ type Props = NativeStackScreenProps<
 const DriverVerificationScreen = ({ navigation }: Props) => {
   const renderStatus = (approved: boolean) => (
     <Text style={[styles.status, approved ? styles.approved : styles.pending]}>
-      {approved ? 'Approved' : 'Pending verification'}
+      {approved ? 'Demo approved' : 'Pending demo review'}
     </Text>
   );
 
   return (
     <DriverPage>
       <Text style={styles.title}>Driver Verification</Text>
+
       <Text style={styles.subtitle}>
-        Your documents must be reviewed before you can publish rides.
+        Your licence and vehicle checks must be approved before ride
+        publishing can be enabled.
       </Text>
 
       <DriverCard title="Driving licence">
         {renderStatus(driverStatus.licenceApproved)}
         <Text style={styles.detail}>
-          Licence submission and review will be connected to the backend.
+          This is a simulated status. No licence document has been
+          submitted or verified.
         </Text>
       </DriverCard>
 
       <DriverCard title="Vehicle verification">
         {renderStatus(driverStatus.vehicleApproved)}
         <Text style={styles.detail}>
-          Vehicle details and document review will be connected to the backend.
+          This is a simulated status. No vehicle document has been
+          submitted or verified.
         </Text>
       </DriverCard>
 
       <View style={styles.notice}>
+        <Text style={styles.noticeTitle}>
+          Demo verification only
+        </Text>
         <Text style={styles.noticeText}>
-          You can access your driver dashboard while verification is pending.
-          Publishing rides remains locked until both checks are approved.
+          You can access your driver dashboard while checks are pending.
+          Ride publishing remains locked until both checks are approved
+          through a future secure verification process.
         </Text>
       </View>
+
+      <Text style={styles.overall}>
+        Ride publishing: {canPublishRides ? 'Enabled in demo' : 'Locked'}
+      </Text>
 
       <DriverButton
         label="Go to Driver Dashboard"
@@ -77,7 +91,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   pending: {
-    color: '#A66A00',
+    color: colors.warning,
   },
   approved: {
     color: colors.success,
@@ -90,11 +104,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
     borderRadius: 12,
     padding: 15,
-    marginTop: 5,
+    marginTop: 12,
+  },
+  noticeTitle: {
+    color: colors.primaryDark,
+    fontWeight: '800',
+    marginBottom: 6,
   },
   noticeText: {
     color: colors.text,
     lineHeight: 21,
+  },
+  overall: {
+    color: colors.text,
+    fontWeight: '700',
+    marginTop: 18,
+    marginBottom: 12,
   },
 });
 

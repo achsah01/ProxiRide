@@ -26,14 +26,22 @@ function WelcomeScreen({ navigation }: Props) {
 
         <Pressable
           style={styles.passengerButton}
-          onPress={() => navigation.navigate('PassengerHome')}
+          onPress={() =>
+  navigation.navigate('Auth', {
+    role: 'passenger',
+  })
+}
         >
           <Text style={styles.buttonText}>Continue as Passenger</Text>
         </Pressable>
 
         <Pressable
           style={styles.driverButton}
-          onPress={() => navigation.navigate('DriverRegister')}
+          onPress={() =>
+  navigation.navigate('Auth', {
+    role: 'driver',
+  })
+}
         >
           <Text style={styles.driverButtonText}>Continue as Driver</Text>
         </Pressable>

@@ -1,7 +1,5 @@
 
 import React, { useState } from 'react';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../../navigation/types';
 import {
   Alert,
   ScrollView,
@@ -14,13 +12,9 @@ import {
 } from 'react-native';
 
 import colors from '../../../theme/colors';
+import PassengerQuickLinks from '../components/PassengerQuickLinks';
 
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  'PassengerHome'
->;
-
-const PassengerHomeScreen = ({ navigation }: Props) => {
+const PassengerHomeScreen = () => {
   const [pickup, setPickup] = useState('');
   const [drop, setDrop] = useState('');
 
@@ -33,24 +27,19 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
       return;
     }
 
-    navigation.navigate('RideResults', {
-      pickup: pickup.trim(),
-      drop: drop.trim(),
-    });
+    Alert.alert(
+      'Search Rides',
+      `Pickup: ${pickup}\nDrop: ${drop}\n\nRide search will be connected to the backend in a later stage.`,
+    );
   };
 
   const showComingSoon = (feature: string) => {
-    Alert.alert(
-      feature,
-      'This feature will be developed in the next stage.',
-    );
+    Alert.alert(feature, 'This feature will be developed in the next stage.');
   };
 
   return (
     <View style={styles.container}>
-      <StatusBar
-        barStyle="dark-content"
-      />
+    <StatusBar barStyle="dark-content" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -199,6 +188,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
         <Text style={styles.footerText}>
           Made for campus communities ❤️
         </Text>
+        <PassengerQuickLinks />
       </ScrollView>
     </View>
   );

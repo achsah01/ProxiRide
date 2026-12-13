@@ -1,30 +1,48 @@
+
 import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+
 import { RootStackParamList } from '../../../navigation/types';
 import {
   DriverPage,
   DriverButton,
   DriverCard,
 } from '../components/DriverUI';
-import { driverStatus, canPublishRides } from '../driverStatus';
+
+import {
+  driverStatus,
+  canPublishRides,
+} from '../driverStatus';
+
+import DriverVerificationStatus from '../components/DriverVerificationStatus';
 import colors from '../../../theme/colors';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'DriverHome'>;
+type Props = NativeStackScreenProps<
+  RootStackParamList,
+  'DriverHome'
+>;
 
 const DriverHomeScreen = ({ navigation }: Props) => {
   return (
     <DriverPage>
       <Text style={styles.title}>Driver Dashboard</Text>
-      <Text style={styles.subtitle}>Welcome to PROXI-RIDE Driver.</Text>
 
+      <Text style={styles.subtitle}>
+        Welcome to PROXI-RIDE Driver.
+      </Text>
+
+      {/* Verification overview */}
       <DriverCard title="Verification overview">
         <Text style={styles.status}>
           Licence: {driverStatus.licenceApproved ? 'Approved' : 'Pending'}
         </Text>
+
         <Text style={styles.status}>
           Vehicle: {driverStatus.vehicleApproved ? 'Approved' : 'Pending'}
         </Text>
+
+        <DriverVerificationStatus />
 
         <DriverButton
           label="View verification details"
@@ -32,9 +50,10 @@ const DriverHomeScreen = ({ navigation }: Props) => {
         />
       </DriverCard>
 
+      {/* Ride management */}
       <DriverCard title="Ride management">
         <Text style={styles.description}>
-          Create and manage rides for other campus members.
+          Manage your demo rides and view their current availability.
         </Text>
 
         <DriverButton
@@ -43,20 +62,67 @@ const DriverHomeScreen = ({ navigation }: Props) => {
           disabled={!canPublishRides}
         />
 
+        <DriverButton
+          label="Manage My Rides"
+          onPress={() => navigation.navigate('DriverManageRides')}
+        />
+
+        <DriverButton
+          label="Trip History"
+          onPress={() => navigation.navigate('DriverTripHistory')}
+        />
+
         {!canPublishRides && (
           <Text style={styles.warning}>
-            Ride publishing is locked until your licence and vehicle are
-            both approved.
+            Ride publishing is locked until licence and vehicle
+            approval are completed through a secure review process.
           </Text>
         )}
       </DriverCard>
 
-      <DriverCard title="More features">
+      {/* Passenger requests */}
+      <DriverCard title="Passenger requests">
         <Text style={styles.description}>
-          Passenger requests, accepted passengers, boarding PIN validation,
-          trip history and incident reporting will be added in upcoming stages.
+          View demo booking requests and manage pending passenger
+          decisions.
+        </Text>
+
+        <DriverButton
+          label="View Passenger Requests"
+          onPress={() => navigation.navigate('DriverRideRequests')}
+        />
+      </DriverCard>
+
+      {/* Demo notice */}
+      <DriverCard title="Demo information">
+        <Text style={styles.description}>
+          PROXI-RIDE is currently in development. Verification,
+          ride management and booking interactions are demo features.
+          No real journeys or passenger transportation should be
+          arranged through this version.
         </Text>
       </DriverCard>
+
+      <DriverCard title="Safety and support">
+  <Text style={styles.description}>
+    Open the demonstration incident-reporting form.
+  </Text>
+
+  <DriverButton
+    label="Report an Incident"
+    onPress={() => navigation.navigate('DriverIncidentReport')}
+  />
+</DriverCard>
+<DriverCard title="Account">
+  <Text style={styles.description}>
+    View your driver profile and account status.
+  </Text>
+
+  <DriverButton
+    label="My Driver Profile"
+    onPress={() => navigation.navigate('DriverProfile')}
+  />
+</DriverCard>
     </DriverPage>
   );
 };
@@ -81,6 +147,7 @@ const styles = StyleSheet.create({
   description: {
     color: colors.secondaryText,
     lineHeight: 21,
+    marginBottom: 12,
   },
   warning: {
     color: colors.primaryDark,
