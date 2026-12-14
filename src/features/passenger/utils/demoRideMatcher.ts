@@ -141,10 +141,44 @@ const distanceToSegmentKm = (point: Point, start: Point, end: Point) => {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 };
 
+const projectOnPath = (point: Point, path: Point[]) => {
+  let bestDistance = Number.POSITIVE_INFINITY;
+  let bestAlong = 0;
+  let traversed = 0;
+
+  path.slice(1).forEach((end, index) => {
+    const start = path[index];
+    const meanLat = toRad((start.lat + end.lat + point.lat) / 3);
+    const scaleX = 111.32 * Math.cos(meanLat);
+    const scaleY = 110.57;
+    const ax = start.lon * scaleX;
+    const ay = start.lat * scaleY;
+    const bx = end.lon * scaleX;
+    const by = end.lat * scaleY;
+    const px = point.lon * scaleX;
+    const py = point.lat * scaleY;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
+    const projected = {
+      lat: start.lat + (end.lat - start.lat) * t,
+      lon: start.lon + (end.lon - start.lon) * t,
+    };
+    const distance = distanceKm(point, projected);
+    const segmentLength = distanceKm(start, end);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestAlong = traversed + segmentLength * t;
+    }
+    traversed += segmentLength;
+  });
+
+  return { distanceKm: bestDistance, alongKm: bestAlong };
+};
+
 const distanceToPathKm = (point: Point, path: Point[]) =>
-  Math.min(...path.slice(1).map((end, index) =>
-    distanceToSegmentKm(point, path[index], end),
-  ));
+  projectOnPath(point, path).distanceKm;
 
 const routeOverlapPercent = (requestPath: Point[], offerPath: Point[]) => {
   const [start, end] = [requestPath[0], requestPath[requestPath.length - 1]];
@@ -192,9 +226,18 @@ export function findDemoRideMatches(
       const routeOverlap = routeOverlapPercent(requestPath, path);
       const offerMinutes = parseDeparture(ride.departureTime.slice(11, 16)) ?? 0;
       const departureDifferenceMinutes = Math.abs(offerMinutes - requestedMinutes);
-      const offerLength = Math.max(pathLengthKm(path), 0.1);
-      const detourRatio = (pickupDistanceKm + dropDistanceKm) * 2 / offerLength;
-      const estimatedDetourPercent = Math.round(detourRatio * 100);
+      const pickupProjection = projectOnPath(pickup, path);
+      const dropProjection = projectOnPath(drop, path);
+      const passengerDirectKm = Math.max(distanceKm(pickup, drop), 0.1);
+      const followsOfferDirection = dropProjection.alongKm >= pickupProjection.alongKm;
+      const alongRouteKm = followsOfferDirection
+        ? dropProjection.alongKm - pickupProjection.alongKm
+        : Number.POSITIVE_INFINITY;
+      const totalPassengerPathKm = pickupDistanceKm + alongRouteKm + dropDistanceKm;
+      const detourRatio = totalPassengerPathKm / passengerDirectKm - 1;
+      const estimatedDetourPercent = Number.isFinite(detourRatio)
+        ? Math.max(0, Math.round(detourRatio * 100))
+        : 999;
 
       const proximityScore = Math.max(0, 1 - (pickupDistanceKm + dropDistanceKm) / 6) * 25;
       const overlapScore = routeOverlap * 0.45;
