@@ -1,5 +1,4 @@
 import React from 'react';
-import DriverHomeScreen from '../features/driver/screens/DriverHomeScreen';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
 
