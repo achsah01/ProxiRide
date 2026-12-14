@@ -12,7 +12,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 
-import { useRides } from '../../../context/RideContext';
+import { getDemoRideById } from '../utils/demoRideMatcher';
 import AppHeader from '../../../components/common/AppHeader';
 import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
@@ -24,9 +24,7 @@ type Props = NativeStackScreenProps<
 
 const RideDetailsScreen = ({ navigation, route }: Props) => {
   const { rideId } = route.params;
-  const { getRideById } = useRides();
-
-  const ride = getRideById(rideId);
+  const ride = getDemoRideById(rideId);
 
   if (!ride) {
     return (
