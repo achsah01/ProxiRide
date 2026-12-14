@@ -43,7 +43,7 @@ const DemoMapPreview = () => (
       />
     </View>
     <Text style={styles.notice}>
-      Demo map only. The route is illustrative and does not follow live traffic or provide turn-by-turn directions. No live GPS, background tracking, or location sharing is used.
+      Temporary OpenStreetMap demo preview. The route is illustrative and does not follow live traffic or provide turn-by-turn directions. No live GPS, background tracking, location sharing, or real passenger-routing operations are used.
     </Text>
   </View>
 );
