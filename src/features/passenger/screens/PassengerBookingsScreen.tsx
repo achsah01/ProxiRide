@@ -230,14 +230,14 @@ const bookings = await getPassengerBookings(passenger.id);
               {canCancel && (
                 <TouchableOpacity
                   style={styles.cancelButton}
-                  onPress={() => handleCancel(booking.id)}
-                  disabled={cancellingId !== null}
+                  onPress={() => setError('Cancellation is disabled in this demonstration.')}
+                  disabled={true}
                 >
                   {cancellingId === booking.id ? (
                     <ActivityIndicator color={colors.white} />
                   ) : (
                     <Text style={styles.cancelButtonText}>
-                      Cancel Demo Booking
+                      Cancellation disabled in demo
                     </Text>
                   )}
                 </TouchableOpacity>
