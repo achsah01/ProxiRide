@@ -43,7 +43,7 @@ const DemoMapPreview = () => (
       />
     </View>
     <Text style={styles.notice}>
-      Temporary OpenStreetMap demo preview. The route is illustrative and does not follow live traffic or provide turn-by-turn directions. No live GPS, background tracking, location sharing, or real passenger-routing operations are used.
+      Demo mode: ProxiRide does not use live GPS, background location tracking, live location sharing, or real passenger-routing operations. Map points and routes are illustrative samples only. This preview currently uses OpenStreetMap; it is not Google Maps, live navigation, or a road-accurate route.
     </Text>
   </View>
 );
