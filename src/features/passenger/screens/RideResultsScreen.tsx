@@ -89,7 +89,7 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
               </View>
               <View style={styles.roadMetric}>
                 <Text style={styles.roadMetricValue}>{formatDuration(selectedRoute.trafficDurationSeconds)}</Text>
-                <Text style={styles.roadMetricLabel}>Traffic-aware ETA</Text>
+                <Text style={styles.roadMetricLabel}>Traffic-aware ETA (now)</Text>
               </View>
               <View style={styles.roadMetric}>
                 <Text style={styles.roadMetricValue}>{formatDuration(selectedRoute.normalDurationSeconds)}</Text>
