@@ -22,7 +22,6 @@ export type RootStackParamList = {
   PassengerBookings: undefined;
   PassengerNotifications: undefined;
   PassengerProfile: undefined;
-  DriverHome: undefined;
   DriverProfile: undefined;
   DriverRideRequests: undefined;
   DriverManageRides: undefined;
