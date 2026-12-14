@@ -24,8 +24,8 @@ const formatDeparture = (value: string) => {
 };
 
 const RideResultsScreen = ({ navigation, route }: Props) => {
-  const { pickup, drop } = route.params;
-  const matches = findDemoRideMatches(pickup, drop);
+  const { pickup, drop, departureTime = '09:00' } = route.params;
+  const matches = findDemoRideMatches(pickup, drop, departureTime);
 
   return (
     <View style={styles.container}>
@@ -37,7 +37,7 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         </TouchableOpacity>
         <Text style={styles.heading}>Matching Demo Offers</Text>
         <Text style={styles.subheading}>
-          Ranked using exact pickup and drop endpoint matches
+          Ranked by proximity, route overlap, detour and time
         </Text>
       </View>
 
@@ -45,6 +45,7 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         <Text style={styles.routeLabel}>REQUESTED SAMPLE ROUTE</Text>
         <Text style={styles.routeText}>● {pickup}</Text>
         <Text style={styles.routeText}>● {drop}</Text>
+        <Text style={styles.routeText}>◷ Requested sample time: {departureTime}</Text>
       </View>
 
       <DemoMapPreview />
@@ -53,10 +54,7 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         <View style={styles.explainer}>
           <Text style={styles.explainerTitle}>How matching works</Text>
           <Text style={styles.explainerText}>
-            The demo compares the requested pickup and drop with fixed
-            sample offers. Each exact endpoint match contributes 50 points.
-            Only offers matching both endpoints are shown. This is not
-            geographic route optimization or a real ride recommendation.
+            The demo scores fixed fictional route paths using endpoint-to-path distance (25%), corridor overlap (45%), a detour proxy (20%) and departure-time compatibility (10%). It filters weak matches and ranks the remaining samples. Distances use straight-line geometry, not road-network navigation.
           </Text>
         </View>
 
@@ -69,7 +67,7 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
             </Text>
           </View>
         ) : (
-          matches.map(({ ride, score, reason }) => (
+          matches.map(({ ride, score, reason, metrics }) => (
             <View key={ride.id} style={styles.rideCard}>
               <View style={styles.topRow}>
                 <View style={styles.driverBox}>
@@ -92,6 +90,13 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
                 Sample seats shown: {ride.availableSeats}
               </Text>
               <Text style={styles.matchReason}>{reason}</Text>
+              <View style={styles.metricsCard}>
+                <Text style={styles.metric}>Pickup distance to sample route: {metrics.pickupDistanceKm} km</Text>
+                <Text style={styles.metric}>Drop distance to sample route: {metrics.dropDistanceKm} km</Text>
+                <Text style={styles.metric}>Route corridor overlap: {metrics.routeOverlapPercent}%</Text>
+                <Text style={styles.metric}>Estimated detour proxy: {metrics.estimatedDetourPercent}%</Text>
+                <Text style={styles.metric}>Departure difference: {metrics.departureDifferenceMinutes} min</Text>
+              </View>
 
               <TouchableOpacity
                 style={styles.button}
@@ -179,6 +184,8 @@ const styles = StyleSheet.create({
     marginVertical: 15,
   },
   info: { color: colors.text, fontSize: 13, marginBottom: 9 },
+  metricsCard: { backgroundColor: '#F7F4FA', borderRadius: 10, padding: 11, marginTop: 10 },
+  metric: { color: colors.secondaryText, fontSize: 11, marginVertical: 3 },
   matchReason: {
     color: colors.success,
     fontSize: 12,
