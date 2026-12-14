@@ -8,17 +8,23 @@ type Props = {
   routePoints?: RoadRoutePoint[];
   routeTitle?: string;
   routeSubtitle?: string;
+  startLabel?: string;
+  endLabel?: string;
 };
 
 const DemoMapPreview = ({
   routePoints,
   routeTitle = 'Chennai road-route preview',
   routeSubtitle = 'Fixed public landmarks · WCC Campus route',
+  startLabel = 'Demo route origin',
+  endLabel = 'Demo route destination',
 }: Props) => {
   const pointsJson = JSON.stringify(routePoints && routePoints.length > 1
     ? routePoints.map(point => [point.lat, point.lng])
     : [[13.0691, 80.2487], [13.0695, 80.2500], [13.0700, 80.2517], [13.0705, 80.2535], [13.0709, 80.2552], [13.0694, 80.2570]]);
   const isRoadRoute = Boolean(routePoints && routePoints.length > 1);
+  const startLabelJson = JSON.stringify(startLabel);
+  const endLabelJson = JSON.stringify(endLabel);
   const mapHtml = `<!doctype html>
 <html>
 <head>
@@ -31,11 +37,13 @@ const DemoMapPreview = ({
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const points=${pointsJson};
+const startLabel=${startLabelJson};
+const endLabel=${endLabelJson};
 const map=L.map('map',{zoomControl:false,scrollWheelZoom:false});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const route=L.polyline(points,{color:'#E91E63',weight:5,opacity:0.92}).addTo(map);
-L.circleMarker(points[0],{radius:8,color:'#fff',weight:3,fillColor:'#C2185B',fillOpacity:1}).addTo(map).bindPopup('WCC demo route start');
-L.circleMarker(points[points.length-1],{radius:8,color:'#fff',weight:3,fillColor:'#3949AB',fillOpacity:1}).addTo(map).bindPopup('Demo route destination');
+L.circleMarker(points[0],{radius:8,color:'#fff',weight:3,fillColor:'#C2185B',fillOpacity:1}).addTo(map).bindPopup(startLabel);
+L.circleMarker(points[points.length-1],{radius:8,color:'#fff',weight:3,fillColor:'#3949AB',fillOpacity:1}).addTo(map).bindPopup(endLabel);
 map.fitBounds(route.getBounds(),{padding:[24,24]});
 L.control.zoom({position:'bottomright'}).addTo(map);
 </script>
