@@ -15,6 +15,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
 import { useRides } from '../../../context/RideContext';
+import DemoMapPreview from '../components/DemoMapPreview';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -161,6 +162,8 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         <Text style={styles.routeText}>● {pickup}</Text>
         <Text style={styles.routeText}>● {drop}</Text>
       </View>
+
+      <DemoMapPreview />
 
       <ScrollView
         contentContainerStyle={styles.list}
