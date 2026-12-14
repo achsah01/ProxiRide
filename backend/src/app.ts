@@ -5,6 +5,7 @@ import prisma from './config/prisma';
 import userRoutes from './routes/userRoutes';
 import rideRoutes from './routes/rideRoutes';
 import bookingRoutes from './routes/bookingRoutes';
+import demoRoutingRoutes from './routes/demoRoutingRoutes';
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(express.json());
 app.use('/api/users', userRoutes);
 app.use('/api/rides', rideRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/demo-routing', demoRoutingRoutes);
 
 app.get('/health', (_req, res) => {
   res.status(200).json({
