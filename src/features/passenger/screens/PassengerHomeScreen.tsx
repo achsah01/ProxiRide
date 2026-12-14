@@ -15,7 +15,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import type { RootStackParamList, PassengerTabParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
-import PassengerQuickLinks from '../components/PassengerQuickLinks';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<PassengerTabParamList, 'Search'>, NativeStackScreenProps<RootStackParamList>>;
 
@@ -87,7 +86,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
 
           <TouchableOpacity
             style={styles.profileButton}
-            onPress={() => showComingSoon('My Profile')}
+            onPress={() => navigation.navigate('Profile')}
             accessibilityLabel="Open profile"
           >
             <Text style={styles.profileIcon}>P</Text>
@@ -159,7 +158,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
         <View style={styles.quickActions}>
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => showComingSoon('My Bookings')}
+            onPress={() => navigation.navigate('MyRides')}
           >
             <View style={[styles.actionIcon, styles.iconPink]}>
               <Text style={styles.actionEmoji}>🎫</Text>
@@ -170,7 +169,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
 
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => showComingSoon('Notifications')}
+            onPress={() => navigation.navigate('Notifications')}
           >
             <View style={[styles.actionIcon, styles.iconPurple]}>
               <Text style={styles.actionEmoji}>🔔</Text>
@@ -220,7 +219,6 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
         <Text style={styles.footerText}>
           Made for campus communities
         </Text>
-        <PassengerQuickLinks />
       </ScrollView>
     </View>
   );
