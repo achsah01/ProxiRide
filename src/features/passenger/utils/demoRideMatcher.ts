@@ -107,3 +107,7 @@ export function findDemoRideMatches(
     .filter(match => match.score === 100)
     .sort((a, b) => b.score - a.score);
 }
+
+export function getDemoRideById(id: string): Ride | undefined {
+  return DEMO_RIDES.find(ride => ride.id === id);
+}
