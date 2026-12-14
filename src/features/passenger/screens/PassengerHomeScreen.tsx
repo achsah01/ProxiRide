@@ -51,7 +51,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
       return;
     }
 
-    const timeMatch = /^(\\d{1,2}):(\\d{2})$/.exec(departureTime.trim());
+    const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(departureTime.trim());
     if (!timeMatch || Number(timeMatch[1]) > 23 || Number(timeMatch[2]) > 59) {
       Alert.alert('Invalid sample time', 'Enter a time in 24-hour format, such as 09:00.');
       return;
