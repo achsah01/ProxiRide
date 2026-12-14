@@ -111,3 +111,23 @@ To learn more about React Native, take a look at the following resources:
 - [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+
+## Chennai road-routing demo
+
+The passenger results screen can request road-accurate preview routes between a fixed allowlist of public Chennai landmarks. The backend calls Google Routes API and returns route geometry, up to three route alternatives, road distance, traffic-aware duration, and normal duration. The mobile app draws the returned geometry over OpenStreetMap tiles.
+
+Supported demo landmarks include WCC Campus, Government Museum (Egmore), Marina Beach, Guindy National Park, T. Nagar, Egmore Station, Nungambakkam, Chennai Lighthouse, Saidapet, and Nandanam. Every preview must start or end at WCC Campus. Free-form addresses and live device locations are not sent to the routing provider.
+
+### Backend configuration
+
+1. A parent/guardian or WCC administrator should create and secure the Google Cloud project, enable **Routes API**, and configure billing and suitable API restrictions.
+2. In the backend folder, create a private `.env` file from `.env.example`.
+3. Set `GOOGLE_ROUTES_API_KEY` in that backend-only `.env` file.
+4. Start the backend with `npm run dev` from `backend/`.
+
+Never put the Google key in React Native code, app config, screenshots, chat, or source control. Do not commit the real `.env` file.
+
+### Demo limitations
+
+This feature is a route-preview demonstration, not a production transport service. It does not collect GPS, publish rides, match real people, dispatch drivers, accept bookings, share live locations, or coordinate journeys. The ranked offer cards still use the existing fictional sample matcher; road-route metrics are shown separately and are not yet inputs to that score. The map display uses OpenStreetMap tiles, while Google Routes API supplies the road geometry and estimates.
+
