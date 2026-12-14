@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   Alert,
@@ -20,6 +19,8 @@ import colors from '../../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Auth'>;
 
+const WCC_EMAIL_DOMAIN = '@wcc.edu.in';
+
 const AuthScreen = ({ route, navigation }: Props) => {
   const { role } = route.params;
   const { signIn } = useAuth();
@@ -31,13 +32,23 @@ const AuthScreen = ({ route, navigation }: Props) => {
   const roleTitle = role === 'passenger' ? 'Passenger' : 'Driver';
 
   const handleSubmit = () => {
-    if (!email.trim() || !password.trim()) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !password.trim()) {
       Alert.alert('Missing details', 'Enter your email and password.');
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
       Alert.alert('Invalid email', 'Enter a valid email address.');
+      return;
+    }
+
+    if (!normalizedEmail.endsWith(WCC_EMAIL_DOMAIN)) {
+      Alert.alert(
+        'WCC email required',
+        'For this campus demo, use an email address ending in @wcc.edu.in.',
+      );
       return;
     }
 
@@ -50,7 +61,7 @@ const AuthScreen = ({ route, navigation }: Props) => {
     }
 
     // Demo only: credentials are not checked or stored.
-    signIn(email, role);
+    signIn(normalizedEmail, role);
 
     if (role === 'passenger') {
       navigation.replace('PassengerHome');
@@ -73,10 +84,10 @@ const AuthScreen = ({ route, navigation }: Props) => {
 
       <View style={styles.form}>
         <AppInput
-          label="Email address"
+          label="WCC email address"
           value={email}
           onChangeText={setEmail}
-          placeholder="Enter your email"
+          placeholder="name@wcc.edu.in"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -108,8 +119,9 @@ const AuthScreen = ({ route, navigation }: Props) => {
         </Pressable>
 
         <Text style={styles.demoNote}>
-          Demo authentication only. Real account creation and password
-          verification will be implemented through the backend.
+          WCC domain filter for demonstration only. This app does not verify
+          mailbox ownership or authenticate passwords. Do not use real
+          credentials in this demo.
         </Text>
       </View>
     </View>
