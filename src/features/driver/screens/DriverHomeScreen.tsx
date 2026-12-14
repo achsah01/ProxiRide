@@ -63,7 +63,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
 
         <DriverButton
           label="Manage My Rides"
-          onPress={() => navigation.navigate('DriverManageRides')}
+          onPress={() => navigation.navigate('MyRides')}
         />
 
         <DriverButton
@@ -88,7 +88,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
 
         <DriverButton
           label="View Passenger Requests"
-          onPress={() => navigation.navigate('DriverRideRequests')}
+          onPress={() => navigation.navigate('Requests')}
         />
       </DriverCard>
 
@@ -119,7 +119,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
 
   <DriverButton
     label="My Driver Profile"
-    onPress={() => navigation.navigate('DriverProfile')}
+    onPress={() => navigation.navigate('Profile')}
   />
 </DriverCard>
     </DriverPage>
