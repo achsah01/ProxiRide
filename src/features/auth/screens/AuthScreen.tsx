@@ -64,7 +64,7 @@ const AuthScreen = ({ route, navigation }: Props) => {
     signIn(normalizedEmail, role);
 
     if (role === 'passenger') {
-      navigation.replace('PassengerHome');
+      navigation.replace('PassengerTabs');
     } else {
       navigation.replace('DriverRegister');
     }
