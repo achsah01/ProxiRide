@@ -9,13 +9,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { RootStackParamList } from '../../../navigation/types';
+import type { RootStackParamList, PassengerTabParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
 import PassengerQuickLinks from '../components/PassengerQuickLinks';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'PassengerHome'>;
+type Props = CompositeScreenProps<BottomTabScreenProps<PassengerTabParamList, 'Search'>, NativeStackScreenProps<RootStackParamList>>;
 
 const normalizeCampusLocation = (value: string) =>
   value
