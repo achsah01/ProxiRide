@@ -2,27 +2,33 @@ import { Router } from 'express';
 import prisma from '../config/prisma';
 
 const router = Router();
+const WCC_EMAIL_DOMAIN = '@wcc.edu.in';
 
-// Create a demo user
+// Create a demo user. Domain filtering is not proof of email ownership.
 router.post('/', async (req, res) => {
   try {
     const { email, displayName, role } = req.body;
+    const normalizedEmail =
+      typeof email === 'string' ? email.trim().toLowerCase() : '';
 
     if (
-      typeof email !== 'string' ||
+      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) ||
+      !normalizedEmail.endsWith(WCC_EMAIL_DOMAIN) ||
       typeof displayName !== 'string' ||
+      !displayName.trim() ||
       !['PASSENGER', 'DRIVER'].includes(role)
     ) {
       res.status(400).json({
         success: false,
-        message: 'Valid email, display name, and role are required.',
+        message:
+          'A valid @wcc.edu.in email, display name, and role are required for this demo.',
       });
       return;
     }
 
     const user = await prisma.user.create({
       data: {
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         displayName: displayName.trim(),
         role,
       },
