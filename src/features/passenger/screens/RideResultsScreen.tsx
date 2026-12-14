@@ -123,6 +123,8 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         routePoints={selectedRoute?.points}
         routeTitle={selectedRoute ? 'Selected Chennai road route' : 'Illustrative route preview'}
         routeSubtitle={selectedRoute ? pickup + ' → ' + drop + ' · ' + selectedRoute.label : 'WCC Campus sample area'}
+        startLabel={pickup}
+        endLabel={drop}
       />
 
       <ScrollView contentContainerStyle={styles.list}>
