@@ -58,7 +58,7 @@ const normalize = (value: string) =>
     .replace(/[’']/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-    .replace(/\\s+/g, ' ');
+    .replace(/\s+/g, ' ');
 
 const aliases: Record<string, string> = {
   'womens christian college': 'wcc campus',
