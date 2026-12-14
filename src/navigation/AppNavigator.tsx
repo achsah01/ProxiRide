@@ -1,4 +1,5 @@
 import React from 'react';
+import DriverHomeScreen from '../features/driver/screens/DriverHomeScreen';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
 
@@ -39,7 +40,6 @@ const AppNavigator = () => (
     <Stack.Screen name="PassengerNotifications" component={PassengerNotificationsScreen} />
     <Stack.Screen name="PassengerProfile" component={PassengerProfileScreen} />
 
-    <Stack.Screen name="DriverHome" component={require('../features/driver/screens/DriverHomeScreen').default} />
     <Stack.Screen name="DriverRideRequests" component={DriverRideRequestsScreen} />
     <Stack.Screen name="DriverManageRides" component={DriverManageRidesScreen} />
     <Stack.Screen name="DriverTripHistory" component={DriverTripHistoryScreen} />
