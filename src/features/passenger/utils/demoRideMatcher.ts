@@ -162,7 +162,7 @@ const routeOverlapPercent = (requestPath: Point[], offerPath: Point[]) => {
 };
 
 const parseDeparture = (value: string) => {
-  const match = /^(\\d{1,2}):(\\d{2})$/.exec(value.trim());
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
   if (!match) return null;
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
