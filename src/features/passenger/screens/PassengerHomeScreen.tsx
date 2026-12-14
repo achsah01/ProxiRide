@@ -37,6 +37,7 @@ const isWccCampus = (value: string) => {
 const PassengerHomeScreen = ({ navigation }: Props) => {
   const [pickup, setPickup] = useState('');
   const [drop, setDrop] = useState('');
+  const [departureTime, setDepartureTime] = useState('09:00');
 
   const handleSearch = () => {
     const normalizedPickup = pickup.trim();
@@ -61,6 +62,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
     navigation.navigate('RideResults', {
       pickup: normalizedPickup,
       drop: normalizedDrop,
+      departureTime: departureTime.trim() || '09:00',
     });
   };
 
@@ -135,6 +137,17 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
               />
             </View>
           </View>
+
+          <Text style={styles.inputLabel}>SAMPLE DEPARTURE TIME (24-HOUR)</Text>
+          <TextInput
+            style={styles.locationInput}
+            placeholder="09:00"
+            placeholderTextColor={colors.secondaryText}
+            value={departureTime}
+            onChangeText={setDepartureTime}
+            keyboardType="numbers-and-punctuation"
+            maxLength={5}
+          />
 
           <Text style={styles.campusHint}>
             One location must be WCC Campus. Use fictional locations for this
