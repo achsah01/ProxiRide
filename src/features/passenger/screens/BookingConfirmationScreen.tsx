@@ -11,7 +11,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 
-import { useRides } from '../../../context/RideContext';
+import { getDemoRideById } from '../utils/demoRideMatcher';
 
 import AppHeader from '../../../components/common/AppHeader';
 import colors from '../../../theme/colors';
@@ -28,10 +28,9 @@ const BookingConfirmationScreen = ({
 }: Props) => {
   const { rideId } = route.params;
 
-  const { getRideById } = useRides();
   const [error, setError] = useState<string | null>(null);
 
-  const ride = getRideById(rideId);
+  const ride = getDemoRideById(rideId);
 
   const handleCreateBooking = () => {
     setError('Booking creation is disabled in this demonstration. No reservation will be made.');
