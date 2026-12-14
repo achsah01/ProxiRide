@@ -121,25 +121,6 @@ const distanceKm = (a: Point, b: Point) => {
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
 
-const pathLengthKm = (path: Point[]) =>
-  path.slice(1).reduce((sum, point, index) => sum + distanceKm(path[index], point), 0);
-
-const distanceToSegmentKm = (point: Point, start: Point, end: Point) => {
-  const meanLat = toRad((start.lat + end.lat + point.lat) / 3);
-  const scaleX = 111.32 * Math.cos(meanLat);
-  const scaleY = 110.57;
-  const ax = start.lon * scaleX;
-  const ay = start.lat * scaleY;
-  const bx = end.lon * scaleX;
-  const by = end.lat * scaleY;
-  const px = point.lon * scaleX;
-  const py = point.lat * scaleY;
-  const dx = bx - ax;
-  const dy = by - ay;
-  const lengthSquared = dx * dx + dy * dy;
-  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-};
 
 const projectOnPath = (point: Point, path: Point[]) => {
   let bestDistance = Number.POSITIVE_INFINITY;
