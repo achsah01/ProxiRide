@@ -1,11 +1,26 @@
-
 import { Router } from 'express';
 import { RideStatus, UserRole, BookingStatus } from '@prisma/client';
 import prisma from '../config/prisma';
 
 const router = Router();
 
-// Create a demo ride
+const normalizeCampusLocation = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const isWccCampus = (value: string) => {
+  const normalized = normalizeCampusLocation(value);
+  return (
+    normalized === 'wcc campus' ||
+    normalized === 'womens christian college'
+  );
+};
+
+// Create a demo ride. Publishing remains disabled in the client until review.
 router.post('/', async (req, res) => {
   try {
     const {
@@ -35,6 +50,14 @@ router.post('/', async (req, res) => {
       res.status(400).json({
         success: false,
         message: 'Please provide valid ride details.',
+      });
+      return;
+    }
+
+    if (!isWccCampus(pickup) && !isWccCampus(drop)) {
+      res.status(400).json({
+        success: false,
+        message: 'A demo ride must include WCC Campus as pickup or drop.',
       });
       return;
     }
@@ -110,25 +133,27 @@ router.get('/', async (_req, res) => {
       },
     });
 
-    const results = rides.map(ride => {
-      const reservedSeats = ride.bookings.reduce(
-        (total, booking) => total + booking.seats,
-        0,
-      );
+    const results = rides
+      .filter(ride => isWccCampus(ride.pickup) || isWccCampus(ride.drop))
+      .map(ride => {
+        const reservedSeats = ride.bookings.reduce(
+          (total, booking) => total + booking.seats,
+          0,
+        );
 
-      return {
-        id: ride.id,
-        driverId: ride.driverId,
-        pickup: ride.pickup,
-        drop: ride.drop,
-        departureTime: ride.departureTime,
-        farePerSeat: ride.farePerSeat,
-        totalSeats: ride.totalSeats,
-        availableSeats: Math.max(0, ride.totalSeats - reservedSeats),
-        status: ride.status,
-        driver: ride.driver,
-      };
-    });
+        return {
+          id: ride.id,
+          driverId: ride.driverId,
+          pickup: ride.pickup,
+          drop: ride.drop,
+          departureTime: ride.departureTime,
+          farePerSeat: ride.farePerSeat,
+          totalSeats: ride.totalSeats,
+          availableSeats: Math.max(0, ride.totalSeats - reservedSeats),
+          status: ride.status,
+          driver: ride.driver,
+        };
+      });
 
     res.status(200).json({
       success: true,
@@ -185,30 +210,32 @@ router.get('/driver/:driverId/history', async (req, res) => {
       },
     });
 
-    const results = rides.map(ride => {
-      const activeBookings = ride.bookings.filter(
-        booking =>
-          booking.status === BookingStatus.PENDING ||
-          booking.status === BookingStatus.ACCEPTED,
-      );
+    const results = rides
+      .filter(ride => isWccCampus(ride.pickup) || isWccCampus(ride.drop))
+      .map(ride => {
+        const activeBookings = ride.bookings.filter(
+          booking =>
+            booking.status === BookingStatus.PENDING ||
+            booking.status === BookingStatus.ACCEPTED,
+        );
 
-      const reservedSeats = activeBookings.reduce(
-        (total, booking) => total + booking.seats,
-        0,
-      );
+        const reservedSeats = activeBookings.reduce(
+          (total, booking) => total + booking.seats,
+          0,
+        );
 
-      return {
-        id: ride.id,
-        pickup: ride.pickup,
-        drop: ride.drop,
-        departureTime: ride.departureTime,
-        farePerSeat: ride.farePerSeat,
-        totalSeats: ride.totalSeats,
-        availableSeats: Math.max(0, ride.totalSeats - reservedSeats),
-        status: ride.status,
-        bookingCount: ride.bookings.length,
-      };
-    });
+        return {
+          id: ride.id,
+          pickup: ride.pickup,
+          drop: ride.drop,
+          departureTime: ride.departureTime,
+          farePerSeat: ride.farePerSeat,
+          totalSeats: ride.totalSeats,
+          availableSeats: Math.max(0, ride.totalSeats - reservedSeats),
+          status: ride.status,
+          bookingCount: ride.bookings.length,
+        };
+      });
 
     res.status(200).json({
       success: true,
