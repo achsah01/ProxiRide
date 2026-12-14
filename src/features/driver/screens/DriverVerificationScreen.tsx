@@ -66,7 +66,7 @@ const DriverVerificationScreen = ({ navigation }: Props) => {
 
       <DriverButton
         label="Go to Driver Dashboard"
-        onPress={() => navigation.replace('DriverHome')}
+        onPress={() => navigation.replace('DriverTabs')}
       />
     </DriverPage>
   );
