@@ -278,15 +278,13 @@ const bookings = await getDriverBookings(driver.id);
                       styles.acceptButton,
                       (processingId !== null) && styles.disabledButton,
                     ]}
-                    disabled={processingId !== null}
-                    onPress={() =>
-                      confirmDecision(booking, 'ACCEPT')
-                    }
+                    disabled={true}
+                    onPress={() => undefined}
                   >
                     {isProcessing ? (
                       <ActivityIndicator color={colors.white} />
                     ) : (
-                      <Text style={styles.buttonText}>Accept</Text>
+                      <Text style={styles.buttonText}>Disabled</Text>
                     )}
                   </TouchableOpacity>
 
@@ -295,12 +293,10 @@ const bookings = await getDriverBookings(driver.id);
                       styles.rejectButton,
                       (processingId !== null) && styles.disabledButton,
                     ]}
-                    disabled={processingId !== null}
-                    onPress={() =>
-                      confirmDecision(booking, 'REJECT')
-                    }
+                    disabled={true}
+                    onPress={() => undefined}
                   >
-                    <Text style={styles.buttonText}>Reject</Text>
+                    <Text style={styles.buttonText}>Disabled</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -308,6 +304,13 @@ const bookings = await getDriverBookings(driver.id);
           );
         })
       )}
+
+      <View style={styles.notice}>
+        <Text style={styles.noticeTitle}>Actions disabled</Text>
+        <Text style={styles.noticeText}>
+          Accepting or rejecting requests is not available in this demo.
+        </Text>
+      </View>
 
       <Text style={styles.footer}>
         Pull down to refresh the request list.
