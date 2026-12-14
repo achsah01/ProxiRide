@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   Alert,
@@ -10,16 +9,39 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { RootStackParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
 import PassengerQuickLinks from '../components/PassengerQuickLinks';
 
-const PassengerHomeScreen = () => {
+type Props = NativeStackScreenProps<RootStackParamList, 'PassengerHome'>;
+
+const normalizeCampusLocation = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const isWccCampus = (value: string) => {
+  const normalized = normalizeCampusLocation(value);
+  return (
+    normalized === 'wcc campus' ||
+    normalized === 'womens christian college'
+  );
+};
+
+const PassengerHomeScreen = ({ navigation }: Props) => {
   const [pickup, setPickup] = useState('');
   const [drop, setDrop] = useState('');
 
   const handleSearch = () => {
-    if (!pickup.trim() || !drop.trim()) {
+    const normalizedPickup = pickup.trim();
+    const normalizedDrop = drop.trim();
+
+    if (!normalizedPickup || !normalizedDrop) {
       Alert.alert(
         'Missing details',
         'Please enter both pickup and drop locations.',
@@ -27,10 +49,18 @@ const PassengerHomeScreen = () => {
       return;
     }
 
-    Alert.alert(
-      'Search Rides',
-      `Pickup: ${pickup}\nDrop: ${drop}\n\nRide search will be connected to the backend in a later stage.`,
-    );
+    if (!isWccCampus(normalizedPickup) && !isWccCampus(normalizedDrop)) {
+      Alert.alert(
+        'WCC Campus required',
+        'For this campus demo, either pickup or drop must be WCC Campus.',
+      );
+      return;
+    }
+
+    navigation.navigate('RideResults', {
+      pickup: normalizedPickup,
+      drop: normalizedDrop,
+    });
   };
 
   const showComingSoon = (feature: string) => {
@@ -39,13 +69,12 @@ const PassengerHomeScreen = () => {
 
   return (
     <View style={styles.container}>
-    <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* HEADER */}
         <View style={styles.header}>
           <View>
             <Text style={styles.logo}>
@@ -63,18 +92,16 @@ const PassengerHomeScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {/* WELCOME */}
         <View style={styles.welcomeSection}>
           <Text style={styles.welcomeSmall}>WELCOME BACK</Text>
           <Text style={styles.welcomeTitle}>Where are you going?</Text>
           <Text style={styles.welcomeSubtitle}>
-            Find a ride and travel together.
+            Search sample routes connected to WCC Campus.
           </Text>
         </View>
 
-        {/* SEARCH CARD */}
         <View style={styles.searchCard}>
-          <Text style={styles.cardTitle}>Find your ride</Text>
+          <Text style={styles.cardTitle}>Find your demo route</Text>
 
           <View style={styles.locationRow}>
             <View style={styles.locationSymbols}>
@@ -99,7 +126,7 @@ const PassengerHomeScreen = () => {
               <Text style={styles.inputLabel}>DROP LOCATION</Text>
               <TextInput
                 style={styles.locationInput}
-                placeholder="Where do you want to go?"
+                placeholder="Enter drop point"
                 placeholderTextColor={colors.secondaryText}
                 value={drop}
                 onChangeText={setDrop}
@@ -108,17 +135,21 @@ const PassengerHomeScreen = () => {
             </View>
           </View>
 
+          <Text style={styles.campusHint}>
+            One location must be WCC Campus. Use fictional locations for this
+            demonstration.
+          </Text>
+
           <TouchableOpacity
             style={styles.searchButton}
             onPress={handleSearch}
             activeOpacity={0.85}
           >
-            <Text style={styles.searchButtonText}>Search Rides</Text>
+            <Text style={styles.searchButtonText}>Search Demo Rides</Text>
             <Text style={styles.searchArrow}>→</Text>
           </TouchableOpacity>
         </View>
 
-        {/* QUICK ACTIONS */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Quick access</Text>
         </View>
@@ -154,25 +185,24 @@ const PassengerHomeScreen = () => {
               <Text style={styles.actionEmoji}>💬</Text>
             </View>
             <Text style={styles.actionTitle}>Help & Support</Text>
-            <Text style={styles.actionSubtitle}>We can help</Text>
+            <Text style={styles.actionSubtitle}>Demo information</Text>
           </TouchableOpacity>
         </View>
 
-        {/* SAFETY CARD */}
         <View style={styles.safetyCard}>
           <View style={styles.safetyIcon}>
             <Text style={styles.safetyEmoji}>🛡️</Text>
           </View>
 
           <View style={styles.safetyTextContainer}>
-            <Text style={styles.safetyTitle}>Your safety matters</Text>
+            <Text style={styles.safetyTitle}>Demo environment</Text>
             <Text style={styles.safetyDescription}>
-              Check ride and driver details before confirming a booking.
+              Sample data only. Do not arrange real journeys or share live
+              location through this version.
             </Text>
           </View>
         </View>
 
-        {/* UPCOMING RIDE PLACEHOLDER */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Upcoming ride</Text>
         </View>
@@ -181,12 +211,12 @@ const PassengerHomeScreen = () => {
           <Text style={styles.emptyEmoji}>🛵</Text>
           <Text style={styles.emptyTitle}>No upcoming rides</Text>
           <Text style={styles.emptyDescription}>
-            Your confirmed bookings will appear here.
+            Your demo bookings will appear here.
           </Text>
         </View>
 
         <Text style={styles.footerText}>
-          Made for campus communities ❤️
+          Made for campus communities
         </Text>
         <PassengerQuickLinks />
       </ScrollView>
@@ -319,6 +349,12 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.border,
     marginVertical: 7,
+  },
+  campusHint: {
+    color: colors.secondaryText,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 12,
   },
   searchButton: {
     backgroundColor: colors.primary,
