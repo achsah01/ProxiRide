@@ -156,8 +156,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
           />
 
           <Text style={styles.campusHint}>
-            One location must be WCC Campus. Use fictional locations for this
-            demonstration.
+            One location must be WCC Campus. Supported public demo points: Government Museum (Egmore), Marina Beach, Guindy National Park, T. Nagar, Egmore Station, Nungambakkam, Lighthouse, Saidapet and Nandanam.
           </Text>
 
           <TouchableOpacity
