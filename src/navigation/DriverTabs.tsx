@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Text, View, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { DriverTabParamList } from './types';
 import DriverHomeScreen from '../features/driver/screens/DriverHomeScreen';
@@ -10,6 +10,13 @@ import colors from '../theme/colors';
 
 const Tab = createBottomTabNavigator<DriverTabParamList>();
 
+type IconProps = { glyph: string; focused: boolean };
+const TabIcon = ({ glyph, focused }: IconProps) => (
+  <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+    <Text style={[styles.icon, focused && styles.iconActive]}>{glyph}</Text>
+  </View>
+);
+
 const DriverTabs = () => (
   <Tab.Navigator
     initialRouteName="Dashboard"
@@ -17,15 +24,57 @@ const DriverTabs = () => (
       headerShown: false,
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.secondaryText,
-      tabBarStyle: { height: 64, paddingTop: 7, paddingBottom: 7, backgroundColor: colors.white, borderTopColor: colors.border },
-      tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+      tabBarHideOnKeyboard: true,
+      tabBarStyle: styles.tabBar,
+      tabBarItemStyle: styles.tabItem,
+      tabBarLabelStyle: styles.tabLabel,
     }}
   >
-    <Tab.Screen name="Dashboard" component={DriverHomeScreen} options={{ title: 'Dashboard', tabBarIcon: ({ focused }) => <Text style={{fontSize: focused ? 20 : 18}}>⌂</Text> }} />
-    <Tab.Screen name="MyRides" component={DriverManageRidesScreen} options={{ title: 'My Rides', tabBarIcon: ({ focused }) => <Text style={{fontSize: focused ? 20 : 18}}>▣</Text> }} />
-    <Tab.Screen name="Requests" component={DriverRideRequestsScreen} options={{ title: 'Requests', tabBarIcon: ({ focused }) => <Text style={{fontSize: focused ? 20 : 18}}>⇄</Text> }} />
-    <Tab.Screen name="Profile" component={DriverProfileScreen} options={{ title: 'Profile', tabBarIcon: ({ focused }) => <Text style={{fontSize: focused ? 20 : 18}}>◉</Text> }} />
+    <Tab.Screen name="Dashboard" component={DriverHomeScreen} options={{
+      title: 'Dashboard',
+      tabBarAccessibilityLabel: 'Dashboard tab',
+      tabBarIcon: ({ focused }) => <TabIcon glyph="⌂" focused={focused} />,
+    }} />
+    <Tab.Screen name="MyRides" component={DriverManageRidesScreen} options={{
+      title: 'My Rides',
+      tabBarAccessibilityLabel: 'My rides tab',
+      tabBarIcon: ({ focused }) => <TabIcon glyph="▤" focused={focused} />,
+    }} />
+    <Tab.Screen name="Requests" component={DriverRideRequestsScreen} options={{
+      title: 'Requests',
+      tabBarAccessibilityLabel: 'Requests tab',
+      tabBarIcon: ({ focused }) => <TabIcon glyph="↔" focused={focused} />,
+    }} />
+    <Tab.Screen name="Profile" component={DriverProfileScreen} options={{
+      title: 'Profile',
+      tabBarAccessibilityLabel: 'Profile tab',
+      tabBarIcon: ({ focused }) => <TabIcon glyph="●" focused={focused} />,
+    }} />
   </Tab.Navigator>
 );
+
+const styles = StyleSheet.create({
+  tabBar: {
+    height: 68,
+    paddingTop: 7,
+    paddingBottom: 7,
+    backgroundColor: colors.white,
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    elevation: 10,
+  },
+  tabItem: { paddingVertical: 1 },
+  tabLabel: { fontSize: 10, fontWeight: '700' },
+  iconWrap: {
+    width: 29,
+    height: 25,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconWrapActive: { backgroundColor: '#FCE5EE' },
+  icon: { color: colors.secondaryText, fontSize: 21, fontWeight: '700', lineHeight: 24 },
+  iconActive: { color: colors.primaryDark },
+});
 
 export default DriverTabs;
