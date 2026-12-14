@@ -39,7 +39,7 @@ const AuthScreen = ({ route, navigation }: Props) => {
       return;
     }
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       Alert.alert('Invalid email', 'Enter a valid email address.');
       return;
     }
