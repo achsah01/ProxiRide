@@ -28,7 +28,7 @@ export type RootStackParamList = {
   DriverTripHistory: undefined;
   DriverIncidentReport: undefined;
 
-  RideResults: { pickup: string; drop: string };
+  RideResults: { pickup: string; drop: string; departureTime?: string };
   RideDetails: { rideId: string };
   BookingConfirmation: { rideId: string };
 
