@@ -42,6 +42,8 @@ const BookingConfirmationScreen = ({
   const ride = getRideById(rideId);
 
   const handleCreateBooking = async () => {
+    setError('Booking creation is disabled in this demonstration. No reservation will be made.');
+    return;
     if (!user || user.role !== 'passenger') {
       setError('Please sign in with a passenger account to continue.');
       return;
@@ -140,13 +142,11 @@ const BookingConfirmationScreen = ({
         </Text>
 
         <Text style={styles.successTitle}>
-          {bookingCreated ? 'Demo booking created' : 'Ride selected'}
+          {'Ride selected — preview only'}
         </Text>
 
         <Text style={styles.successText}>
-          {bookingCreated
-            ? 'Your pending demo booking has been saved in the development database.'
-            : 'Review the ride details before creating a demo booking.'}
+          {'This is a read-only sample. Booking creation is disabled.'}
         </Text>
       </View>
 
@@ -205,10 +205,9 @@ const BookingConfirmationScreen = ({
       <View style={styles.noticeCard}>
         <Text style={styles.noticeTitle}>Demonstration only</Text>
         <Text style={styles.noticeText}>
-          This creates a test booking in your local development database.
-          It does not arrange a real journey, process payment, issue a
-          boarding PIN, or verify anyone's identity. Do not use this demo
-          to arrange actual travel.
+          Booking creation is disabled. This screen only previews sample
+          ride information; it does not reserve a seat, arrange travel,
+          process payment, issue a boarding PIN, or verify identity.
         </Text>
       </View>
 
@@ -219,19 +218,19 @@ const BookingConfirmationScreen = ({
             : 'This sample ride is currently unavailable.'}
         </Text>
 
-        {!bookingCreated && (
+        {true && (
           <TouchableOpacity
             style={[
               styles.button,
-              (!isAvailable || submitting) && styles.disabledButton,
+              styles.disabledButton,
             ]}
             onPress={handleCreateBooking}
-            disabled={!isAvailable || submitting}
+            disabled={true}
           >
             {submitting ? (
               <ActivityIndicator color={colors.white} />
             ) : (
-              <Text style={styles.buttonText}>Create Demo Booking</Text>
+              <Text style={styles.buttonText}>Booking disabled in demo</Text>
             )}
           </TouchableOpacity>
         )}
