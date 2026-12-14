@@ -12,7 +12,7 @@ router.post('/', async (req, res) => {
       typeof email === 'string' ? email.trim().toLowerCase() : '';
 
     if (
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
       !normalizedEmail.endsWith(WCC_EMAIL_DOMAIN) ||
       typeof displayName !== 'string' ||
       !displayName.trim() ||
