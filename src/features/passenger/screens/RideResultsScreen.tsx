@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
   StatusBar,
@@ -13,6 +13,7 @@ import type { RootStackParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
 import DemoMapPreview from '../components/DemoMapPreview';
 import { findDemoRideMatches } from '../utils/demoRideMatcher';
+import { fetchDemoRoadRoutes, formatDistance, formatDuration, type DemoRoadRoute } from '../../../services/api/demoRoutingApi';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideResults'>;
 
@@ -26,6 +27,33 @@ const formatDeparture = (value: string) => {
 const RideResultsScreen = ({ navigation, route }: Props) => {
   const { pickup, drop, departureTime = '09:00' } = route.params;
   const matches = findDemoRideMatches(pickup, drop, departureTime);
+  const [roadRoutes, setRoadRoutes] = useState<DemoRoadRoute[]>([]);
+  const [selectedRouteId, setSelectedRouteId] = useState('1');
+  const [routeLoading, setRouteLoading] = useState(true);
+  const [routeError, setRouteError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setRouteLoading(true);
+    setRouteError('');
+    fetchDemoRoadRoutes(pickup, drop)
+      .then(result => {
+        if (!active) return;
+        setRoadRoutes(result.routes);
+        setSelectedRouteId(result.routes[0]?.id ?? '1');
+      })
+      .catch(error => {
+        if (!active) return;
+        setRoadRoutes([]);
+        setRouteError(error instanceof Error ? error.message : 'Road route preview unavailable.');
+      })
+      .finally(() => {
+        if (active) setRouteLoading(false);
+      });
+    return () => { active = false; };
+  }, [pickup, drop]);
+
+  const selectedRoute = roadRoutes.find(item => item.id === selectedRouteId) ?? roadRoutes[0];
 
   return (
     <View style={styles.container}>
@@ -48,9 +76,62 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         <Text style={styles.routeText}>◷ Requested sample time: {departureTime}</Text>
       </View>
 
-      <DemoMapPreview />
+      <View style={styles.roadRouteCard}>
+        <Text style={styles.roadRouteTitle}>Chennai road-network route</Text>
+        {routeLoading ? (
+          <Text style={styles.roadRouteText}>Calculating road route and alternatives…</Text>
+        ) : selectedRoute ? (
+          <>
+            <View style={styles.roadMetricRow}>
+              <View style={styles.roadMetric}>
+                <Text style={styles.roadMetricValue}>{formatDistance(selectedRoute.distanceMeters)}</Text>
+                <Text style={styles.roadMetricLabel}>Road distance</Text>
+              </View>
+              <View style={styles.roadMetric}>
+                <Text style={styles.roadMetricValue}>{formatDuration(selectedRoute.trafficDurationSeconds)}</Text>
+                <Text style={styles.roadMetricLabel}>Traffic-aware ETA</Text>
+              </View>
+              <View style={styles.roadMetric}>
+                <Text style={styles.roadMetricValue}>{formatDuration(selectedRoute.normalDurationSeconds)}</Text>
+                <Text style={styles.roadMetricLabel}>Normal ETA</Text>
+              </View>
+            </View>
+            <Text style={styles.roadRouteText}>Choose a route preview:</Text>
+            <View style={styles.alternativeRow}>
+              {roadRoutes.map(item => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.alternativeButton, selectedRoute.id === item.id && styles.alternativeButtonSelected]}
+                  onPress={() => setSelectedRouteId(item.id)}
+                >
+                  <Text style={[styles.alternativeText, selectedRoute.id === item.id && styles.alternativeTextSelected]}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        ) : (
+          <Text style={styles.routeError}>{routeError || 'Road route preview is unavailable.'}</Text>
+        )}
+        <Text style={styles.roadRouteFootnote}>
+          Road estimates are for these fixed public landmarks only. They are not used to dispatch, contact, or match real people.
+        </Text>
+      </View>
+
+      <DemoMapPreview
+        routePoints={selectedRoute?.points}
+        routeTitle={selectedRoute ? 'Selected Chennai road route' : 'Illustrative route preview'}
+        routeSubtitle={selectedRoute ? pickup + ' → ' + drop + ' · ' + selectedRoute.label : 'WCC Campus sample area'}
+      />
 
       <ScrollView contentContainerStyle={styles.list}>
+        <View style={styles.explainer}>
+          <Text style={styles.explainerTitle}>About road routing</Text>
+          <Text style={styles.explainerText}>
+            The route preview above uses Google Routes API road geometry, alternatives, distance, and traffic-aware duration when the backend key is configured. The ranked fictional offers below still use the existing sample matching score; the road-route metrics are not yet part of that score.
+          </Text>
+        </View>
         <View style={styles.explainer}>
           <Text style={styles.explainerTitle}>How matching works</Text>
           <Text style={styles.explainerText}>
@@ -144,6 +225,26 @@ const styles = StyleSheet.create({
   },
   routeText: { color: colors.text, fontSize: 13, marginVertical: 4 },
   list: { padding: 20, paddingTop: 15, paddingBottom: 30 },
+  roadRouteCard: {
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 15,
+    backgroundColor: colors.white,
+    borderRadius: 15,
+  },
+  roadRouteTitle: { color: colors.text, fontSize: 15, fontWeight: '800', marginBottom: 9 },
+  roadRouteText: { color: colors.secondaryText, fontSize: 12, lineHeight: 18 },
+  roadRouteFootnote: { color: colors.secondaryText, fontSize: 10, lineHeight: 15, marginTop: 10 },
+  routeError: { color: colors.warning, fontSize: 12, lineHeight: 18 },
+  roadMetricRow: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 9 },
+  roadMetric: { flex: 1, paddingRight: 4 },
+  roadMetricValue: { color: colors.primaryDark, fontSize: 15, fontWeight: '800' },
+  roadMetricLabel: { color: colors.secondaryText, fontSize: 9, marginTop: 3 },
+  alternativeRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
+  alternativeButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 7, marginRight: 7, marginBottom: 5 },
+  alternativeButtonSelected: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
+  alternativeText: { color: colors.secondaryText, fontSize: 11, fontWeight: '700' },
+  alternativeTextSelected: { color: colors.primaryDark },
   explainer: {
     backgroundColor: colors.white,
     borderRadius: 14,
