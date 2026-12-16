@@ -41,7 +41,9 @@ const DriverVerificationStatus = () => {
       <Text style={styles.notice}>
         {allApproved
           ? 'Both demo approval flags are enabled.'
-          : 'Your dashboard remains available, but offering rides is locked.'}
+          : __DEV__
+            ? 'Demo ride publishing is enabled only in this development build. Real driver verification is not complete.'
+            : 'Ride publishing remains locked until licence and vehicle approval are completed.'}
       </Text>
 
       <Text style={styles.disclaimer}>
