@@ -13,7 +13,9 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma
-COPY --from=build /app/node_modules ./node_modules
+RUN npm ci --omit=dev --ignore-scripts
+COPY --from=build /app/node_modules/@prisma/client ./node_modules/@prisma/client
+COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 EXPOSE 4000
 CMD ["node", "dist/server.js"]
