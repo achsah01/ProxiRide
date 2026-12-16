@@ -20,6 +20,8 @@ jobs:
         run: npm ci
       - name: Validate Prisma schema and migration
         working-directory: backend
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/proxiride?schema=public
         run: |
           npx prisma validate
           npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/expected-migration.sql
