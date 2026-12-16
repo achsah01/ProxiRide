@@ -75,13 +75,13 @@ const bookings = await getPassengerBookings(passenger.id);
 
   useFocusEffect(
     useCallback(() => {
-      void loadBookings();
+      loadBookings().catch(() => undefined);
     }, [loadBookings]),
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
-    void loadBookings();
+    loadBookings().catch(() => undefined);
   };
 
   const handleCancel = async (bookingId: string) => {
