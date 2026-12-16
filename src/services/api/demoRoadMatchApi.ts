@@ -1,6 +1,4 @@
 import { apiRequest } from './apiClient';
-import type { DemoRoadRoute } from './demoRoutingApi';
-
 export type RoadMatchMetrics = {
   routeOverlapPercent: number;
   pickupDistanceKm: number;
