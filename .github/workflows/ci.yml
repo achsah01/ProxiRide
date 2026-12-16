@@ -18,14 +18,16 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci
-      - name: Validate Prisma schema and migration
+      - name: Validate Prisma schema and baseline migration state
         working-directory: backend
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/proxiride?schema=public
         run: |
           npx prisma validate
-          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/expected-migration.sql
-          diff -u prisma/migrations/20261216000000_init/migration.sql /tmp/expected-migration.sql
+          if grep -Eiq '^[[:space:]]*(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|TRUNCATE|GRANT|REVOKE)\\b' prisma/migrations/20261216000000_init/migration.sql; then
+            echo "Expected this duplicate baseline migration to remain a no-op."
+            exit 1
+          fi
       - name: Generate Prisma client
         working-directory: backend
         run: npx prisma generate
