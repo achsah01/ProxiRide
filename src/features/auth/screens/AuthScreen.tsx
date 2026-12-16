@@ -60,14 +60,14 @@ const AuthScreen = ({ route, navigation }: Props) => {
       return;
     }
 
+    if (role !== 'passenger') {
+      Alert.alert('Unavailable', 'This version supports individual route planning only.');
+      return;
+    }
+
     // Demo only: credentials are not checked or stored.
     signIn(normalizedEmail, role);
-
-    if (role === 'passenger') {
-      navigation.replace('PassengerTabs');
-    } else {
-      navigation.replace('DriverRegister');
-    }
+    navigation.replace('PassengerTabs');
   };
 
   return (
