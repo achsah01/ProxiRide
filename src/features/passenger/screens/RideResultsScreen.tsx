@@ -62,7 +62,7 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
           selectedRoute ? <>
             <View style={styles.metricRow}>
               <View style={styles.metric}><Text style={styles.metricValue}>{formatDistance(selectedRoute.distanceMeters)}</Text><Text style={styles.metricLabel}>Road distance</Text></View>
-              <View style={styles.metric}><Text style={styles.metricValue}>{formatDuration(selectedRoute.trafficDurationSeconds)}</Text><Text style={styles.metricLabel}>Estimated road ETA</Text></View>
+              <View style={styles.metric}><Text style={styles.metricValue}>{formatDuration(selectedRoute.estimatedDurationSeconds)}</Text><Text style={styles.metricLabel}>Estimated road ETA</Text></View>
               <View style={styles.metric}><Text style={styles.metricValue}>{formatDuration(selectedRoute.normalDurationSeconds)}</Text><Text style={styles.metricLabel}>Typical ETA</Text></View>
             </View>
             <Text style={styles.bodyText}>Available route alternatives:</Text>
