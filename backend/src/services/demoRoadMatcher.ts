@@ -161,7 +161,7 @@ const haversineKm = (a: RoadPoint, b: RoadPoint) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
-const project = (p: RoadPoint, path: RoadPoint[]) => {
+export const projectRoadPoint = (p: RoadPoint, path: RoadPoint[]) => {
   let best = Number.POSITIVE_INFINITY, along = 0, traversed = 0;
   for (let i = 1; i < path.length; i += 1) {
     const a = path[i - 1], b = path[i];
@@ -180,10 +180,10 @@ const project = (p: RoadPoint, path: RoadPoint[]) => {
   }
   return { distanceKm: best, alongKm: along };
 };
-const routeLengthKm = (path: RoadPoint[]) =>
+export const roadPathLengthKm = (path: RoadPoint[]) =>
   path.slice(1).reduce((sum, p, i) => sum + haversineKm(path[i], p), 0);
-const routeOverlap = (request: RoadPoint[], offer: RoadPoint[]) => {
-  const requestLength = routeLengthKm(request);
+export const calculateRoadOverlapPercent = (request: RoadPoint[], offer: RoadPoint[]) => {
+  const requestLength = roadPathLengthKm(request);
   const sampleCount = Math.max(12, Math.min(120, Math.ceil(requestLength / 0.25)));
   let coveredKm = 0, previousAlong = -1;
   for (let i = 0; i < sampleCount; i += 1) {
@@ -198,7 +198,7 @@ const routeOverlap = (request: RoadPoint[], offer: RoadPoint[]) => {
       }
       traversed += segment;
     }
-    const projected = project(sample, offer);
+    const projected = projectRoadPoint(sample, offer);
     if (projected.distanceKm <= 0.30 && projected.alongKm + 0.08 >= previousAlong) {
       coveredKm += requestLength / sampleCount;
       previousAlong = Math.max(previousAlong, projected.alongKm);
@@ -228,10 +228,10 @@ export async function findRoadBasedDemoMatches(
   for (const offer of OFFERS) {
     if (offer.ride.availableSeats <= 0) continue;
     const baseline = await getRoadRoute(offer.origin, offer.destination, apiKey);
-    const pickupProjection = project(pickup, baseline.points);
-    const dropProjection = project(drop, baseline.points);
+    const pickupProjection = projectRoadPoint(pickup, baseline.points);
+    const dropProjection = projectRoadPoint(drop, baseline.points);
     const followsDirection = dropProjection.alongKm > pickupProjection.alongKm;
-    const overlap = followsDirection ? routeOverlap(requestRoute.points, baseline.points) : 0;
+    const overlap = followsDirection ? calculateRoadOverlapPercent(requestRoute.points, baseline.points) : 0;
     const detour = followsDirection
       ? await getRoadRoute(offer.origin, offer.destination, apiKey, [pickup, drop])
       : null;
