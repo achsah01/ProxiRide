@@ -3,8 +3,6 @@ import cors from 'cors';
 import helmet from 'helmet';
 import prisma from './config/prisma';
 import userRoutes from './routes/userRoutes';
-import rideRoutes from './routes/rideRoutes';
-import bookingRoutes from './routes/bookingRoutes';
 import demoRoutingRoutes from './routes/demoRoutingRoutes';
 
 const app = express();
@@ -19,8 +17,6 @@ app.use(cors({ origin: (origin, callback) => {
 }, credentials: false }));
 app.use(express.json({ limit: '32kb' }));
 app.use('/api/users', userRoutes);
-app.use('/api/rides', rideRoutes);
-app.use('/api/bookings', bookingRoutes);
 app.use('/api/demo-routing', demoRoutingRoutes);
 
 app.get('/health', (_req, res) => {
