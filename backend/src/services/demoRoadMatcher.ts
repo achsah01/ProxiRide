@@ -232,8 +232,11 @@ export async function findRoadBasedDemoMatches(
     const dropProjection = projectRoadPoint(drop, baseline.points);
     const followsDirection = dropProjection.alongKm > pickupProjection.alongKm;
     const overlap = followsDirection ? calculateRoadOverlapPercent(requestRoute.points, baseline.points) : 0;
+    const detourWaypoints = [pickup, drop].filter(item =>
+      item.label !== offer.origin.label && item.label !== offer.destination.label,
+    );
     const detour = followsDirection
-      ? await getRoadRoute(offer.origin, offer.destination, apiKey, [pickup, drop])
+      ? await getRoadRoute(offer.origin, offer.destination, apiKey, detourWaypoints)
       : null;
     const detourMeters = detour?.distanceMeters ?? baseline.distanceMeters;
     const extraMeters = Math.max(0, detourMeters - baseline.distanceMeters);
