@@ -12,15 +12,13 @@ Exactly one endpoint must resolve to WCC. The other endpoint is entered by the u
 
 The backend returns road geometry, distance, traffic-aware duration, normal duration, and up to two alternatives. The app can open the origin/destination in Google Maps for turn-by-turn navigation. The embedded map uses OpenStreetMap tiles and is a route preview, not live navigation.
 
-## API setup
+## Free-only API setup
 
-1. Create or select a Google Cloud project under the account responsible for billing.
-2. Enable Routes API and attach a billing account.
-3. Create a server-side API key. Restrict it to Routes API, set quotas, and configure billing alerts.
-4. Copy `backend/.env.example` to a private `backend/.env`.
-5. Set `GOOGLE_ROUTES_API_KEY` and `DATABASE_URL`. Never commit the real `.env`, paste keys into chat, or put the Routes API key in the mobile bundle.
+1. Get a no-cost Google Maps Demo Key using an eligible personal Google Account: https://developers.google.com/maps/demo-key . It requires no Google Cloud billing account and supports Compute Routes with a limit of 100 requests per day. It is for testing/prototyping, not production. The backend uses `TRAFFIC_UNAWARE` routing so it does not request the paid traffic-aware Pro feature.
+2. Copy `backend/.env.example` to a private `backend/.env` and set `GOOGLE_ROUTES_API_KEY` to the Demo Key. Never commit `.env`, paste keys into chat, or put the key in the mobile bundle.
+3. For persistent test-account/profile data, create a Neon Postgres Free project and set its connection string as `DATABASE_URL` in Render. Neon Free has finite compute, storage, and egress quotas; compute sleeps when idle and suspends when quotas are reached. Keep an independent export of important test data.
 
-Google Routes API is called only by the backend. If the provider rejects an address or cannot find a drivable route, the API returns an error and the app displays no fabricated route.
+The Maps Demo Key is not a production service. If the provider rejects an address, the daily quota is exhausted, or no drivable route exists, the API returns an error and the app displays no fabricated route.
 
 ## Local backend
 
@@ -37,6 +35,12 @@ npm run dev
 ```
 
 Health endpoints: `GET /health` and `GET /health/database`.
+
+## Render free deployment
+
+The root `render.yaml` defines one Render Free Docker web service in Singapore. Connect this GitHub repository to Render and create a Blueprint from the repository; select the Free plan. Set `DATABASE_URL` to the Neon Free Postgres connection string and `GOOGLE_ROUTES_API_KEY` to the Google Maps Demo Key in Render's environment settings. No paid Render service or Render Postgres database is required.
+
+Render Free web services sleep after 15 minutes without inbound traffic and can take about a minute to wake. They have ephemeral local storage and are intended for testing/hobby projects, not production applications. Render Free Postgres expires after 30 days, so this setup deliberately uses an external free database instead. Do not attach a paid plan or add paid add-ons. If free quotas are exhausted, expect service suspension rather than upgrading.
 
 ## Container deployment
 
@@ -67,4 +71,4 @@ The Express app uses Helmet, a 32 KB JSON body limit, an explicit CORS allowlist
 
 This branch's routing flow is individual route planning only. It does not implement operational passenger/driver matching, dispatch, booking, pickup coordination, or live location sharing. Other ride and booking modules from earlier work have not been audited or certified for production use. Do not expose them as a live transport service based on this routing work.
 
-The branch has not been deployed. Before release, verify Google billing and key restrictions, provision PostgreSQL, apply migrations, set the real HTTPS API URL in the mobile app, run backend and mobile checks, perform address-resolution and route smoke tests, and complete a security/privacy review.
+The branch has not been deployed. This free-only setup is a hobby/test deployment, not a production-grade service: Render free compute sleeps, the Google Maps Demo Key is capped at 100 Compute Routes requests/day and is not for production, and Neon Free has resource quotas. Live traffic-aware routing is not included. The app's operational ride and booking endpoints are deliberately not mounted; only individual route planning and user-account/profile API routes are exposed. Before even a test release, set the Render secrets, apply reviewed Prisma migrations from a controlled release environment, set the actual HTTPS API URL in the mobile app, run backend/mobile checks, and complete a security/privacy review.
