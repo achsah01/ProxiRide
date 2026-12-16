@@ -17,6 +17,10 @@ const TabIcon = ({ glyph, focused }: IconProps) => (
   </View>
 );
 
+const dashboardTabIcon = ({ focused }: { focused: boolean }) => <TabIcon glyph="⌂" focused={focused} />;
+const ridesTabIcon = ({ focused }: { focused: boolean }) => <TabIcon glyph="▤" focused={focused} />;
+const requestsTabIcon = ({ focused }: { focused: boolean }) => <TabIcon glyph="↔" focused={focused} />;
+const profileTabIcon = ({ focused }: { focused: boolean }) => <TabIcon glyph="●" focused={focused} />;
 const DriverTabs = () => (
   <Tab.Navigator
     initialRouteName="Dashboard"
@@ -33,22 +37,22 @@ const DriverTabs = () => (
     <Tab.Screen name="Dashboard" component={DriverHomeScreen} options={{
       title: 'Dashboard',
       tabBarAccessibilityLabel: 'Dashboard tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="⌂" focused={focused} />,
+      tabBarIcon: dashboardTabIcon,
     }} />
     <Tab.Screen name="MyRides" component={DriverManageRidesScreen} options={{
       title: 'My Rides',
       tabBarAccessibilityLabel: 'My rides tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="▤" focused={focused} />,
+      tabBarIcon: ridesTabIcon,
     }} />
     <Tab.Screen name="Requests" component={DriverRideRequestsScreen} options={{
       title: 'Requests',
       tabBarAccessibilityLabel: 'Requests tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="↔" focused={focused} />,
+      tabBarIcon: requestsTabIcon,
     }} />
     <Tab.Screen name="Profile" component={DriverProfileScreen} options={{
       title: 'Profile',
       tabBarAccessibilityLabel: 'Profile tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="●" focused={focused} />,
+      tabBarIcon: profileTabIcon,
     }} />
   </Tab.Navigator>
 );
