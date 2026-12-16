@@ -1,6 +1,7 @@
 name: ProxiRide CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/operational-carpool-workflows
