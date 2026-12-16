@@ -136,7 +136,7 @@ router.post('/route', async (req, res) => {
         id: String(index + 1),
         label: index === 0 ? 'Recommended' : `Alternative ${index}`,
         distanceMeters: item.distanceMeters as number,
-        trafficDurationSeconds: parseSeconds(item.duration),
+        estimatedDurationSeconds: parseSeconds(item.duration),
         normalDurationSeconds: parseSeconds(item.staticDuration),
         points: decodePolyline(encoded),
       }];
