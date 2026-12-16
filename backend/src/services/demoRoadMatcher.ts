@@ -1,5 +1,3 @@
-import type { Ride } from '../../../src/types/ride';
-
 export type RoadPoint = { lat: number; lng: number };
 type Landmark = { label: string; lat: number; lng: number };
 type RouteResult = {
@@ -8,13 +6,17 @@ type RouteResult = {
   staticDurationSeconds: number | null;
   points: RoadPoint[];
 };
+type DemoRide = {
+  id: string; driverName: string; pickup: string; drop: string; departureTime: string;
+  farePerSeat: number; totalSeats: number; availableSeats: number; status: string; isDemo: true;
+};
 type SampleOffer = {
-  ride: Ride;
+  ride: DemoRide;
   origin: Landmark;
   destination: Landmark;
 };
 export type RoadMatch = {
-  ride: Ride;
+  ride: DemoRide;
   score: number;
   reason: string;
   metrics: {
