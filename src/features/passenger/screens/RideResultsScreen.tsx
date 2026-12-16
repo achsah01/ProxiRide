@@ -12,7 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
 import DemoMapPreview from '../components/DemoMapPreview';
-import { findDemoRideMatches } from '../utils/demoRideMatcher';
+import { fetchRoadBasedDemoMatches, type RoadBasedDemoMatch } from '../../../services/api/demoRoadMatchApi';
 import { fetchDemoRoadRoutes, formatDistance, formatDuration, type DemoRoadRoute } from '../../../services/api/demoRoutingApi';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideResults'>;
@@ -26,11 +26,24 @@ const formatDeparture = (value: string) => {
 
 const RideResultsScreen = ({ navigation, route }: Props) => {
   const { pickup, drop, departureTime = '09:00' } = route.params;
-  const matches = findDemoRideMatches(pickup, drop, departureTime);
+  const [matches, setMatches] = useState<RoadBasedDemoMatch[]>([]);
+  const [matchLoading, setMatchLoading] = useState(true);
+  const [matchError, setMatchError] = useState('');
   const [roadRoutes, setRoadRoutes] = useState<DemoRoadRoute[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState('1');
   const [routeLoading, setRouteLoading] = useState(true);
   const [routeError, setRouteError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setMatchLoading(true);
+    setMatchError('');
+    fetchRoadBasedDemoMatches(pickup, drop, departureTime)
+      .then(result => { if (active) setMatches(result.matches); })
+      .catch(error => { if (active) { setMatches([]); setMatchError(error instanceof Error ? error.message : 'Road-based matching unavailable.'); } })
+      .finally(() => { if (active) setMatchLoading(false); });
+    return () => { active = false; };
+  }, [pickup, drop, departureTime]);
 
   useEffect(() => {
     let active = true;
@@ -65,7 +78,7 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         </TouchableOpacity>
         <Text style={styles.heading}>Matching Demo Offers</Text>
         <Text style={styles.subheading}>
-          Ranked by proximity, route overlap, detour and time
+          Ranked using Chennai road geometry and detour estimates
         </Text>
       </View>
 
@@ -131,17 +144,21 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         <View style={styles.explainer}>
           <Text style={styles.explainerTitle}>About road routing</Text>
           <Text style={styles.explainerText}>
-            The route preview above uses Google Routes API road geometry, alternatives, distance, and traffic-aware duration when the backend key is configured. The ranked fictional offers below still use the existing sample matching score; the road-route metrics are not yet part of that score.
+            Both the requested journey and fictional sample offers are evaluated with Google Routes API road geometry. Matching uses direction-aware road-corridor overlap, ordered pickup/drop waypoints, added road distance, and sample departure-time compatibility. If road routing is unavailable, the app shows an error instead of reverting to straight-line scores.
           </Text>
         </View>
         <View style={styles.explainer}>
           <Text style={styles.explainerTitle}>How matching works</Text>
           <Text style={styles.explainerText}>
-            The demo scores fixed fictional route paths using endpoint-to-path distance (25%), corridor overlap (45%), a detour proxy (20%) and departure-time compatibility (10%). It filters weak matches and ranks the remaining samples. Distances use straight-line geometry, not road-network navigation.
+            The road-matching score weights road-path overlap (40%), pickup/drop access distance (15%), added route distance (30%), and sample departure-time compatibility (15%). Candidates must also meet direction, overlap, access-distance, detour, and time-window thresholds. These are engineering demo weights, not validated real-world service guarantees.
           </Text>
         </View>
 
-        {matches.length === 0 ? (
+        {matchLoading ? (
+          <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Calculating road-based matches…</Text><Text style={styles.emptyText}>Comparing fixed sample routes using road geometry.</Text></View>
+        ) : matchError ? (
+          <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Road matching unavailable</Text><Text style={styles.emptyText}>{matchError}</Text></View>
+        ) : matches.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>No exact sample match</Text>
             <Text style={styles.emptyText}>
@@ -174,10 +191,11 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
               </Text>
               <Text style={styles.matchReason}>{reason}</Text>
               <View style={styles.metricsCard}>
-                <Text style={styles.metric}>Pickup distance to sample route: {metrics.pickupDistanceKm} km</Text>
-                <Text style={styles.metric}>Drop distance to sample route: {metrics.dropDistanceKm} km</Text>
-                <Text style={styles.metric}>Route corridor overlap: {metrics.routeOverlapPercent}%</Text>
-                <Text style={styles.metric}>Estimated detour proxy: {metrics.estimatedDetourPercent}%</Text>
+                <Text style={styles.metric}>Road corridor overlap: {metrics.routeOverlapPercent}%</Text>
+                <Text style={styles.metric}>Pickup / drop access: {metrics.pickupDistanceKm} / {metrics.dropDistanceKm} km</Text>
+                <Text style={styles.metric}>Original / detour route: {metrics.baselineDistanceKm} / {metrics.detourDistanceKm} km</Text>
+                <Text style={styles.metric}>Added road distance: {metrics.estimatedDetourPercent}%</Text>
+                <Text style={styles.metric}>Original / detour ETA: {metrics.baselineDurationMinutes ?? 'N/A'} / {metrics.detourDurationMinutes ?? 'N/A'} min</Text>
                 <Text style={styles.metric}>Departure difference: {metrics.departureDifferenceMinutes} min</Text>
               </View>
 
