@@ -26,7 +26,7 @@ router.post('/matches', async (req, res) => {
   const pickup = resolveDemoLandmark(req.body?.pickup);
   const drop = resolveDemoLandmark(req.body?.drop);
   const departureTime = typeof req.body?.departureTime === 'string' ? req.body.departureTime : '09:00';
-  if (!/^(?:[01]?\\d|2[0-3]):[0-5]\\d$/.test(departureTime)) {
+  if (!/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(departureTime)) {
     res.status(400).json({ success: false, message: 'Departure time must use 24-hour HH:mm format.' });
     return;
   }
