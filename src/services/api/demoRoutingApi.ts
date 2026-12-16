@@ -2,7 +2,7 @@ import { apiRequest } from './apiClient';
 
 export type RoadRoutePoint = { lat: number; lng: number };
 
-export type DemoRoadRoute = {
+export type RoadRoute = {
   id: string;
   label: string;
   distanceMeters: number;
@@ -11,17 +11,17 @@ export type DemoRoadRoute = {
   points: RoadRoutePoint[];
 };
 
-type DemoRoadRouteResponse = {
+type RoadRouteResponse = {
   success: true;
   provider: string;
   pickup: string;
   drop: string;
-  routes: DemoRoadRoute[];
-  demoOnly: true;
+  routes: RoadRoute[];
+  routeMode: 'individual-navigation';
 };
 
-export function fetchDemoRoadRoutes(pickup: string, drop: string) {
-  return apiRequest<DemoRoadRouteResponse>('/api/demo-routing/route', {
+export function fetchRoadRoutes(pickup: string, drop: string) {
+  return apiRequest<RoadRouteResponse>('/api/demo-routing/route', {
     method: 'POST',
     body: { pickup, drop },
   });
