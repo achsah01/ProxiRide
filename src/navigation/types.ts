@@ -1,6 +1,5 @@
 export type PassengerTabParamList = {
   Search: undefined;
-  MyRides: undefined;
   Notifications: undefined;
   Profile: undefined;
 };
