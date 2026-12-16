@@ -30,7 +30,8 @@ const isWccCampus = (value: string) => {
   const normalized = normalizeCampusLocation(value);
   return (
     normalized === 'wcc campus' ||
-    normalized === 'womens christian college'
+    normalized.includes('womens christian college') ||
+    normalized.includes('369x vcm')
   );
 };
 
