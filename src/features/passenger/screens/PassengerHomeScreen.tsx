@@ -34,41 +34,35 @@ const isWccCampus = (value: string) => {
   );
 };
 
+const WCC_ADDRESS = "Women's Christian College, 369X+VCM, 51, College Road, opposite Standard Chartered Bank, Subba Road Avenue, Nungambakkam, Chennai, Tamil Nadu 600006, India";
+
 const PassengerHomeScreen = ({ navigation }: Props) => {
-  const [pickup, setPickup] = useState('');
+  const [pickup, setPickup] = useState(WCC_ADDRESS);
   const [drop, setDrop] = useState('');
-  const [departureTime, setDepartureTime] = useState('09:00');
 
   const handleSearch = () => {
-    const normalizedPickup = pickup.trim();
-    const normalizedDrop = drop.trim();
+    let selectedPickup = pickup.trim();
+    let selectedDrop = drop.trim();
 
-    if (!normalizedPickup || !normalizedDrop) {
-      Alert.alert(
-        'Missing details',
-        'Please enter both pickup and drop locations.',
-      );
+    if (!selectedPickup && !selectedDrop) {
+      Alert.alert('Destination required', 'Enter a Chennai destination. WCC Campus is filled in by default.');
       return;
     }
+    if (!selectedPickup) selectedPickup = WCC_ADDRESS;
+    if (!selectedDrop) selectedDrop = WCC_ADDRESS;
 
-    const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(departureTime.trim());
-    if (!timeMatch || Number(timeMatch[1]) > 23 || Number(timeMatch[2]) > 59) {
-      Alert.alert('Invalid sample time', 'Enter a time in 24-hour format, such as 09:00.');
-      return;
-    }
-
-    if (!isWccCampus(normalizedPickup) && !isWccCampus(normalizedDrop)) {
-      Alert.alert(
-        'WCC Campus required',
-        'For this campus demo, either pickup or drop must be WCC Campus.',
-      );
-      return;
+    if (isWccCampus(selectedPickup) === isWccCampus(selectedDrop)) {
+      if (isWccCampus(selectedPickup)) {
+        Alert.alert('Destination required', 'Enter a different Chennai destination in the drop field.');
+        return;
+      }
+      selectedDrop = WCC_ADDRESS;
+      setDrop(WCC_ADDRESS);
     }
 
     navigation.navigate('RideResults', {
-      pickup: normalizedPickup,
-      drop: normalizedDrop,
-      departureTime: departureTime.trim() || '09:00',
+      pickup: selectedPickup,
+      drop: selectedDrop,
     });
   };
 
@@ -105,12 +99,12 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
           <Text style={styles.welcomeSmall}>WELCOME BACK</Text>
           <Text style={styles.welcomeTitle}>Where are you going?</Text>
           <Text style={styles.welcomeSubtitle}>
-            Search sample routes connected to WCC Campus.
+            Get a real road route to or from Women’s Christian College.
           </Text>
         </View>
 
         <View style={styles.searchCard}>
-          <Text style={styles.cardTitle}>Find your demo route</Text>
+          <Text style={styles.cardTitle}>Plan a route</Text>
 
           <View style={styles.locationRow}>
             <View style={styles.locationSymbols}>
@@ -123,7 +117,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
               <Text style={styles.inputLabel}>PICKUP LOCATION</Text>
               <TextInput
                 style={styles.locationInput}
-                placeholder="Enter pickup point"
+                placeholder="WCC Campus is the default pickup"
                 placeholderTextColor={colors.secondaryText}
                 value={pickup}
                 onChangeText={setPickup}
@@ -135,7 +129,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
               <Text style={styles.inputLabel}>DROP LOCATION</Text>
               <TextInput
                 style={styles.locationInput}
-                placeholder="Enter drop point"
+                placeholder="Enter a real Chennai address or place"
                 placeholderTextColor={colors.secondaryText}
                 value={drop}
                 onChangeText={setDrop}
@@ -144,19 +138,8 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
             </View>
           </View>
 
-          <Text style={styles.inputLabel}>SAMPLE DEPARTURE TIME (24-HOUR)</Text>
-          <TextInput
-            style={styles.locationInput}
-            placeholder="09:00"
-            placeholderTextColor={colors.secondaryText}
-            value={departureTime}
-            onChangeText={setDepartureTime}
-            keyboardType="numbers-and-punctuation"
-            maxLength={5}
-          />
-
           <Text style={styles.campusHint}>
-            One location must be WCC Campus. Supported public demo points: Government Museum (Egmore), Marina Beach, Guindy National Park, T. Nagar, Egmore Station, Nungambakkam, Lighthouse, Saidapet and Nandanam.
+            Either pickup or drop must be Women’s Christian College. The other endpoint is entered as a real Chennai address; Google Routes API resolves it and calculates the road route.
           </Text>
 
           <TouchableOpacity
@@ -164,7 +147,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
             onPress={handleSearch}
             activeOpacity={0.85}
           >
-            <Text style={styles.searchButtonText}>Search Demo Rides</Text>
+            <Text style={styles.searchButtonText}>Get Road Directions</Text>
             <Text style={styles.searchArrow}>→</Text>
           </TouchableOpacity>
         </View>
@@ -214,23 +197,22 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
           </View>
 
           <View style={styles.safetyTextContainer}>
-            <Text style={styles.safetyTitle}>Demo environment</Text>
+            <Text style={styles.safetyTitle}>Route planning</Text>
             <Text style={styles.safetyDescription}>
-              Sample data only. Do not arrange real journeys or share live
-              location through this version.
+              Real address-based road directions only. This screen does not match passengers and drivers or coordinate rides.
             </Text>
           </View>
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Upcoming ride</Text>
+          <Text style={styles.sectionTitle}>Route planning</Text>
         </View>
 
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyEmoji}>🛵</Text>
-          <Text style={styles.emptyTitle}>No upcoming rides</Text>
+          <Text style={styles.emptyEmoji}>🗺️</Text>
+          <Text style={styles.emptyTitle}>Ready for directions</Text>
           <Text style={styles.emptyDescription}>
-            Your demo bookings will appear here.
+            Your road route and available alternatives will appear after you enter a destination.
           </Text>
         </View>
 
