@@ -16,6 +16,9 @@ const TabIcon = ({ glyph, focused }: IconProps) => (
   </View>
 );
 
+const searchTabIcon = ({ focused }: { focused: boolean }) => <TabIcon glyph="⌕" focused={focused} />;
+const notificationsTabIcon = ({ focused }: { focused: boolean }) => <TabIcon glyph="!" focused={focused} />;
+const profileTabIcon = ({ focused }: { focused: boolean }) => <TabIcon glyph="●" focused={focused} />;
 const PassengerTabs = () => (
   <Tab.Navigator
     initialRouteName="Search"
@@ -32,17 +35,17 @@ const PassengerTabs = () => (
     <Tab.Screen name="Search" component={PassengerHomeScreen} options={{
       title: 'Plan route',
       tabBarAccessibilityLabel: 'Plan route tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="⌕" focused={focused} />,
+      tabBarIcon: searchTabIcon,
     }} />
     <Tab.Screen name="Notifications" component={PassengerNotificationsScreen} options={{
       title: 'Updates',
       tabBarAccessibilityLabel: 'Updates tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="!" focused={focused} />,
+      tabBarIcon: notificationsTabIcon,
     }} />
     <Tab.Screen name="Profile" component={PassengerProfileScreen} options={{
       title: 'Profile',
       tabBarAccessibilityLabel: 'Profile tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="●" focused={focused} />,
+      tabBarIcon: profileTabIcon,
     }} />
   </Tab.Navigator>
 );
