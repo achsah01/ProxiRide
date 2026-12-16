@@ -74,7 +74,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
   }, []);
 
 useEffect(() => {
-  void refreshRides();
+  refreshRides().catch(() => undefined);
 }, [refreshRides]);
 
   const getRideById = useCallback(
