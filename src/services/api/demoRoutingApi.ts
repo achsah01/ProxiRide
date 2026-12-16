@@ -6,7 +6,7 @@ export type RoadRoute = {
   id: string;
   label: string;
   distanceMeters: number;
-  trafficDurationSeconds: number | null;
+  estimatedDurationSeconds: number | null;
   normalDurationSeconds: number | null;
   points: RoadRoutePoint[];
 };
