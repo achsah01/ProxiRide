@@ -21,6 +21,26 @@ type Props = NativeStackScreenProps<
   'RideResults'
 >;
 
+const normalizeLocation = (value: string) =>
+  value.normalize('NFKD').toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const isWccLocation = (value: string) => {
+  const normalized = normalizeLocation(value);
+  return normalized === 'wcc' || normalized === 'wcc campus' ||
+    normalized.includes('womens christian college') ||
+    normalized.includes('369x vcm');
+};
+
+const locationMatches = (rideLocation: string, searchLocation: string) => {
+  const ride = normalizeLocation(rideLocation);
+  const search = normalizeLocation(searchLocation);
+  return ride.includes(search) || search.includes(ride) ||
+    (isWccLocation(rideLocation) && isWccLocation(searchLocation));
+};
+
 const RideResultsScreen = ({ navigation, route }: Props) => {
   const { pickup, drop } = route.params;
 
@@ -41,8 +61,8 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
     ride =>
       ride.status === 'upcoming' &&
       ride.availableSeats > 0 &&
-      ride.pickup.toLowerCase().includes(pickup.trim().toLowerCase()) &&
-      ride.drop.toLowerCase().includes(drop.trim().toLowerCase()),
+      locationMatches(ride.pickup, pickup) &&
+      locationMatches(ride.drop, drop),
   );
 
   const renderRideCards = () => {
