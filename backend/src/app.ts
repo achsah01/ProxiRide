@@ -6,6 +6,7 @@ import userRoutes from './routes/userRoutes';
 import rideRoutes from './routes/rideRoutes';
 import bookingRoutes from './routes/bookingRoutes';
 import demoRoutingRoutes from './routes/demoRoutingRoutes';
+import demoRoadMatchRoutes from './routes/demoRoadMatchRoutes';
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/rides', rideRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/demo-routing', demoRoutingRoutes);
+app.use('/api/demo-routing', demoRoadMatchRoutes);
 
 app.get('/health', (_req, res) => {
   res.status(200).json({
