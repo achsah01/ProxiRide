@@ -7,7 +7,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/services/demoRoadMatcher.test.ts"
+    "test": "tsx --test src/services/routeAddress.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
