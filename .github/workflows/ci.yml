@@ -18,6 +18,12 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci
+      - name: Validate Prisma schema and migration
+        working-directory: backend
+        run: |
+          npx prisma validate
+          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/expected-migration.sql
+          diff -u prisma/migrations/20261216000000_init/migration.sql /tmp/expected-migration.sql
       - name: Generate Prisma client
         working-directory: backend
         run: npx prisma generate
@@ -30,6 +36,8 @@ jobs:
       - name: Build
         working-directory: backend
         run: npm run build
+      - name: Build production Docker image
+        run: docker build -f backend/Dockerfile backend
 
   mobile-lint:
     runs-on: ubuntu-latest
