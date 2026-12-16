@@ -84,7 +84,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
             <Text style={styles.logo}>
               PROXI<Text style={styles.logoPink}>-RIDE</Text>
             </Text>
-            <Text style={styles.tagline}>Your campus. Your ride.</Text>
+            <Text style={styles.tagline}>Your campus. Your route.</Text>
           </View>
 
           <TouchableOpacity
@@ -100,7 +100,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
           <Text style={styles.welcomeSmall}>WELCOME BACK</Text>
           <Text style={styles.welcomeTitle}>Where are you going?</Text>
           <Text style={styles.welcomeSubtitle}>
-            Get a real road route to or from Women’s Christian College.
+            Get real road directions to or from Women’s Christian College.
           </Text>
         </View>
 
@@ -154,21 +154,10 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Quick access</Text>
+          <Text style={styles.sectionTitle}>More</Text>
         </View>
 
         <View style={styles.quickActions}>
-          <TouchableOpacity
-            style={styles.actionCard}
-            onPress={() => navigation.navigate('MyRides')}
-          >
-            <View style={[styles.actionIcon, styles.iconPink]}>
-              <Text style={styles.actionEmoji}>🎫</Text>
-            </View>
-            <Text style={styles.actionTitle}>My Bookings</Text>
-            <Text style={styles.actionSubtitle}>View your rides</Text>
-          </TouchableOpacity>
-
           <TouchableOpacity
             style={styles.actionCard}
             onPress={() => navigation.navigate('Notifications')}
@@ -392,7 +381,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   actionCard: {
-    width: '31.5%',
+    width: '48%',
     backgroundColor: colors.white,
     borderRadius: 16,
     paddingVertical: 14,
