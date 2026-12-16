@@ -112,7 +112,7 @@ router.post('/route', async (req, res) => {
         origin: { address: pickup },
         destination: { address: drop },
         travelMode: 'DRIVE',
-        routingPreference: 'TRAFFIC_AWARE',
+        routingPreference: 'TRAFFIC_UNAWARE',
         computeAlternativeRoutes: true,
         languageCode: 'en-IN',
         regionCode: 'IN',
