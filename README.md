@@ -47,7 +47,7 @@ docker build -f backend/Dockerfile -t proxiride-api ./backend
 docker run --rm -p 4000:4000 --env-file backend/.env proxiride-api
 ```
 
-Set production variables in the hosting provider's secret manager, not in the image. Use managed PostgreSQL with TLS, backups, and a least-privilege database user. Apply committed Prisma migrations as a release step with `npx prisma migrate deploy`; do not use `prisma db push` as a production migration strategy.
+Set production variables in the hosting provider's secret manager, not in the image. Use managed PostgreSQL with TLS, backups, and a least-privilege database user. Inspect `backend/prisma/migrations` before the first deploy. If reviewed migrations are present, apply them as a release step with `npx prisma migrate deploy`. If there are no migration directories, create and review an initial migration in a staging database first; do not use `prisma db push` as a production migration strategy.
 
 ## Deployment configuration
 
@@ -61,7 +61,7 @@ The Express app uses Helmet, a 32 KB JSON body limit, an explicit CORS allowlist
 
 ## Mobile API URL
 
-`src/services/api/config.ts` currently targets the Android emulator in development. A physical device needs the development computer's private LAN IP on the same Wi-Fi; a production app needs the HTTPS backend domain. Replace the production placeholder with the real API URL before making a release build.
+`src/services/api/config.ts` currently targets the Android emulator in development. A physical device needs the development computer's private LAN IP on the same Wi-Fi; a production app needs the HTTPS backend domain. Replace the production placeholder with the real API URL before making a release build. The root `package-lock.json` is currently stale relative to `package.json`; run `npm install` from the repository root and commit the regenerated lockfile before relying on reproducible mobile CI or release builds.
 
 ## Scope and release gate
 
