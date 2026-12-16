@@ -1,4 +1,5 @@
 name: ProxiRide CI
+# Run type-checks and mobile checks for each workflow revision.
 
 on:
   workflow_dispatch:
