@@ -2,97 +2,113 @@ import { Router } from 'express';
 
 const router = Router();
 
-type Landmark = { label: string; lat: number; lng: number };
+const WCC_ADDRESS =
+  "Women's Christian College, 369X+VCM, 51, College Road, opposite Standard Chartered Bank, Subba Road Avenue, Nungambakkam, Chennai, Tamil Nadu 600006, India";
 
-const LANDMARKS: Record<string, Landmark> = {
-  'wcc campus': { label: 'WCC Campus', lat: 13.0691, lng: 80.2487 },
-  'womens christian college': { label: 'WCC Campus', lat: 13.0691, lng: 80.2487 },
-  'government museum egmore': { label: 'Government Museum, Egmore', lat: 13.0694, lng: 80.2570 },
-  'government museum': { label: 'Government Museum, Egmore', lat: 13.0694, lng: 80.2570 },
-  'egmore museum': { label: 'Government Museum, Egmore', lat: 13.0694, lng: 80.2570 },
-  'marina beach': { label: 'Marina Beach', lat: 13.0500, lng: 80.2824 },
-  'guindy national park': { label: 'Guindy National Park', lat: 13.0067, lng: 80.2206 },
-  't nagar': { label: 'T. Nagar', lat: 13.0418, lng: 80.2341 },
-  'tnagar': { label: 'T. Nagar', lat: 13.0418, lng: 80.2341 },
-  'egmore station': { label: 'Egmore Station', lat: 13.0732, lng: 80.2609 },
-  'nungambakkam': { label: 'Nungambakkam', lat: 13.0569, lng: 80.2425 },
-  'lighthouse': { label: 'Chennai Lighthouse', lat: 13.0358, lng: 80.2785 },
-  'saidapet': { label: 'Saidapet', lat: 13.0213, lng: 80.2231 },
-  'nandanam': { label: 'Nandanam', lat: 13.0338, lng: 80.2400 },
+type RoutePoint = { lat: number; lng: number };
+type ProviderRoute = {
+  distanceMeters?: number;
+  duration?: string;
+  staticDuration?: string;
+  polyline?: { encodedPolyline?: string };
 };
 
-const normalize = (value: unknown) =>
-  typeof value === 'string'
-    ? value.normalize('NFKD').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
-    : '';
+const normalize = (value: string) =>
+  value.normalize('NFKD').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-const decodePolyline = (encoded: string) => {
-  const points: Array<{ lat: number; lng: number }> = [];
+const isWcc = (value: string) => {
+  const normalized = normalize(value);
+  return normalized.includes('womens christian college') ||
+    normalized.includes('369x vcm') ||
+    normalized === 'wcc' ||
+    normalized === 'wcc campus';
+};
+
+const resolveAddress = (value: string) => isWcc(value)
+  ? WCC_ADDRESS
+  : /chennai/i.test(value)
+    ? value
+    : `${value}, Chennai, Tamil Nadu, India`;
+
+const decodePolyline = (encoded: string): RoutePoint[] => {
+  const points: RoutePoint[] = [];
   let index = 0;
   let lat = 0;
   let lng = 0;
 
-  while (index < encoded.length) {
+  const read = () => {
     let result = 0;
     let shift = 0;
-    let byte: number;
+    let byte = 0;
     do {
+      if (index >= encoded.length) throw new Error('Malformed route geometry.');
       byte = encoded.charCodeAt(index++) - 63;
+      if (byte < 0 || byte > 63) throw new Error('Malformed route geometry.');
       result |= (byte & 0x1f) << shift;
       shift += 5;
-    } while (byte >= 0x20 && index <= encoded.length);
-    lat += result & 1 ? ~(result >> 1) : result >> 1;
+      if (shift > 30) throw new Error('Malformed route geometry.');
+    } while (byte >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
 
-    result = 0;
-    shift = 0;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20 && index <= encoded.length);
-    lng += result & 1 ? ~(result >> 1) : result >> 1;
-
-    points.push({ lat: lat / 1e5, lng: lng / 1e5 });
-    if (points.length > 12000) throw new Error('Route geometry exceeded the supported size.');
+  while (index < encoded.length) {
+    lat += read();
+    lng += read();
+    const point = { lat: lat / 1e5, lng: lng / 1e5 };
+    if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng) ||
+        Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180) {
+      throw new Error('Route geometry contains invalid coordinates.');
+    }
+    points.push(point);
+    if (points.length > 15000) throw new Error('Route geometry is too large.');
   }
-
+  if (points.length < 2) throw new Error('Route geometry is incomplete.');
   return points;
 };
 
 const parseSeconds = (value?: string) => {
   if (!value) return null;
-  const seconds = Number.parseFloat(value.replace(/s$/, ''));
-  return Number.isFinite(seconds) ? Math.round(seconds) : null;
+  const parsed = Number.parseFloat(value.replace(/s$/, ''));
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : null;
 };
 
-// Road-routing preview for a small allowlist of public Chennai landmarks only.
-// It is not connected to user location, driver offers, booking, or dispatch.
+const minuteBuckets = new Map<string, { start: number; count: number }>();
+const allowRequest = (key: string, now: number) => {
+  const bucket = minuteBuckets.get(key);
+  if (!bucket || now - bucket.start >= 60_000) {
+    minuteBuckets.set(key, { start: now, count: 1 });
+    return true;
+  }
+  if (bucket.count >= 20) return false;
+  bucket.count += 1;
+  return true;
+};
+
+// Individual route planning only. This endpoint does not locate, match, or contact other people.
 router.post('/route', async (req, res) => {
-  const pickup = LANDMARKS[normalize(req.body?.pickup)];
-  const drop = LANDMARKS[normalize(req.body?.drop)];
-
-  if (!pickup || !drop || pickup.label === drop.label) {
-    res.status(400).json({
-      success: false,
-      message: 'Choose two different supported Chennai demo landmarks.',
-    });
+  const key = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!allowRequest(key, Date.now())) {
+    res.status(429).json({ success: false, message: 'Route request limit reached. Please try again shortly.' });
     return;
   }
 
-  if (pickup.label !== 'WCC Campus' && drop.label !== 'WCC Campus') {
-    res.status(400).json({
-      success: false,
-      message: 'A route preview must start or end at WCC Campus.',
-    });
+  const rawPickup = typeof req.body?.pickup === 'string' ? req.body.pickup.trim() : '';
+  const rawDrop = typeof req.body?.drop === 'string' ? req.body.drop.trim() : '';
+  if (!rawPickup || !rawDrop || rawPickup.length > 300 || rawDrop.length > 300 ||
+      /[\u0000-\u001f]/.test(rawPickup + rawDrop)) {
+    res.status(400).json({ success: false, message: 'Enter valid pickup and destination addresses (up to 300 characters each).' });
+    return;
+  }
+  if (isWcc(rawPickup) === isWcc(rawDrop)) {
+    res.status(400).json({ success: false, message: 'Set exactly one endpoint to Women’s Christian College, Chennai.' });
     return;
   }
 
+  const pickup = resolveAddress(rawPickup);
+  const drop = resolveAddress(rawDrop);
   const apiKey = process.env.GOOGLE_ROUTES_API_KEY;
   if (!apiKey) {
-    res.status(503).json({
-      success: false,
-      message: 'Road routing is not configured yet. A WCC administrator must configure the Google Routes API key on the backend.',
-    });
+    res.status(503).json({ success: false, message: 'Google Routes API is not configured. Set GOOGLE_ROUTES_API_KEY in the backend secret environment.' });
     return;
   }
 
@@ -105,68 +121,55 @@ router.post('/route', async (req, res) => {
         'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.staticDuration,routes.polyline.encodedPolyline',
       },
       body: JSON.stringify({
-        origin: { location: { latLng: { latitude: pickup.lat, longitude: pickup.lng } } },
-        destination: { location: { latLng: { latitude: drop.lat, longitude: drop.lng } } },
+        origin: { address: pickup },
+        destination: { address: drop },
         travelMode: 'DRIVE',
         routingPreference: 'TRAFFIC_AWARE',
         computeAlternativeRoutes: true,
         languageCode: 'en-IN',
+        regionCode: 'IN',
         units: 'METRIC',
       }),
       signal: AbortSignal.timeout(12000),
     });
 
     if (!response.ok) {
-      const details = await response.text();
-      console.error('Google Routes API request failed:', response.status, details.slice(0, 500));
-      res.status(502).json({
-        success: false,
-        message: 'The road-routing provider could not calculate this preview. Please try again later.',
-      });
+      const detail = await response.text();
+      console.error('Google Routes API request failed:', response.status, detail.slice(0, 400));
+      res.status(502).json({ success: false, message: 'Google Maps could not resolve or route these addresses. Check the spelling and try a more specific Chennai address.' });
       return;
     }
 
-    const payload = await response.json() as {
-      routes?: Array<{
-        distanceMeters?: number;
-        duration?: string;
-        staticDuration?: string;
-        polyline?: { encodedPolyline?: string };
-      }>;
-    };
-
-    const routes = (payload.routes ?? []).slice(0, 3).flatMap((route, index) => {
-      const encoded = route.polyline?.encodedPolyline;
-      if (!encoded || !Number.isFinite(route.distanceMeters)) return [];
+    const payload = await response.json() as { routes?: ProviderRoute[] };
+    const routes = (payload.routes ?? []).slice(0, 3).flatMap((item, index) => {
+      const encoded = item.polyline?.encodedPolyline;
+      if (!encoded || !Number.isFinite(item.distanceMeters) || (item.distanceMeters ?? 0) <= 0) return [];
       return [{
         id: String(index + 1),
         label: index === 0 ? 'Recommended' : `Alternative ${index}`,
-        distanceMeters: route.distanceMeters,
-        trafficDurationSeconds: parseSeconds(route.duration),
-        normalDurationSeconds: parseSeconds(route.staticDuration),
+        distanceMeters: item.distanceMeters as number,
+        trafficDurationSeconds: parseSeconds(item.duration),
+        normalDurationSeconds: parseSeconds(item.staticDuration),
         points: decodePolyline(encoded),
       }];
     });
 
-    if (routes.length === 0) {
-      res.status(502).json({ success: false, message: 'No road route was returned for these landmarks.' });
+    if (!routes.length) {
+      res.status(404).json({ success: false, message: 'No drivable road route was found for these addresses.' });
       return;
     }
 
     res.status(200).json({
       success: true,
       provider: 'Google Routes API',
-      pickup: pickup.label,
-      drop: drop.label,
+      pickup,
+      drop,
       routes,
-      demoOnly: true,
+      routeMode: 'individual-navigation',
     });
   } catch (error) {
-    console.error('Road-routing preview failed:', error);
-    res.status(502).json({
-      success: false,
-      message: 'Could not load the Chennai road route. Check the backend connection and try again.',
-    });
+    console.error('Route calculation failed:', error);
+    res.status(502).json({ success: false, message: 'Route calculation failed. Please retry.' });
   }
 });
 
