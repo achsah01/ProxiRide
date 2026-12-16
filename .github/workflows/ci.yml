@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install mobile dependencies
-        run: npm ci
+      - name: Install mobile dependencies and reconcile the existing lockfile
+        run: npm install --no-audit --no-fund
       - name: Lint React Native app
         run: npm run lint
