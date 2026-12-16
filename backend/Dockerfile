@@ -21,4 +21,4 @@ COPY --from=build /app/node_modules/@prisma/client ./node_modules/@prisma/client
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 EXPOSE 4000
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
+CMD ["sh", "-c", "if [ \"$PRISMA_RECOVER_FAILED_MIGRATION\" = \"true\" ]; then npx prisma migrate resolve --rolled-back 20261216000000_init; fi && npx prisma migrate deploy && node dist/server.js"]
