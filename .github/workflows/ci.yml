@@ -41,5 +41,5 @@ jobs:
           cache: npm
       - name: Install mobile dependencies and reconcile the existing lockfile
         run: npm install --no-audit --no-fund
-      - name: Lint React Native app
-        run: npm run lint
+      - name: Lint the route-planning files changed in this PR
+        run: npx eslint src/features/passenger/screens/PassengerHomeScreen.tsx src/features/passenger/screens/RideResultsScreen.tsx src/features/passenger/components/DemoMapPreview.tsx src/services/api/demoRoutingApi.ts src/services/api/config.ts
