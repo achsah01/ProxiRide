@@ -16,10 +16,7 @@ import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
 import { useAuth } from '../../../context/AuthContext';
 import { getUsers } from '../../../services/api/userApi';
-import {
-  getPassengerBookings,
-  cancelBooking,
-} from '../../../services/api/bookingApi';
+import { getPassengerBookings } from '../../../services/api/bookingApi';
 
 import type { PassengerBooking } from '../../../services/api/bookingApi';
 
@@ -30,8 +27,6 @@ const PassengerBookingsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cancellingId, setCancellingId] = useState<string | null>(null);
-
   const loadBookings = useCallback(async () => {
     if (!user || user.role !== 'passenger') {
       setError('Please sign in with a passenger account.');
@@ -58,9 +53,9 @@ const PassengerBookingsScreen = () => {
         );
       }
 
-const bookings = await getPassengerBookings(passenger.id);
+const passengerBookings = await getPassengerBookings(passenger.id);
 
-      setBookings(bookings);
+setBookings(passengerBookings);
     } catch (err) {
       setError(
         err instanceof Error
@@ -83,42 +78,6 @@ const bookings = await getPassengerBookings(passenger.id);
     setRefreshing(true);
     loadBookings().catch(() => undefined);
   };
-
-  const handleCancel = async (bookingId: string) => {
-    if (!user) {
-      setError('Please sign in again.');
-      return;
-    }
-
-    setCancellingId(bookingId);
-    setError(null);
-
-    try {
-      const users = await getUsers();
-
-      const passenger = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'PASSENGER',
-      );
-
-      if (!passenger) {
-        throw new Error('Passenger account not found.');
-      }
-
-      await cancelBooking(bookingId, passenger.id);
-      await loadBookings();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to cancel this demo booking.',
-      );
-    } finally {
-      setCancellingId(null);
-    }
-  };
-
   const formatDeparture = (value: string) => {
     const date = new Date(value);
 
@@ -191,8 +150,6 @@ const bookings = await getPassengerBookings(passenger.id);
       ) : (
         bookings.map(booking => {
           const status = booking.status.toUpperCase();
-          const canCancel =
-            status === 'PENDING' || status === 'ACCEPTED';
 
           return (
             <View key={booking.id} style={styles.card}>
@@ -226,22 +183,6 @@ const bookings = await getPassengerBookings(passenger.id);
               <Text style={styles.bookingId}>
                 Booking ID: {booking.id}
               </Text>
-
-              {canCancel && (
-                <TouchableOpacity
-                  style={styles.cancelButton}
-                  onPress={() => setError('Cancellation is disabled in this demonstration.')}
-                  disabled={true}
-                >
-                  {cancellingId === booking.id ? (
-                    <ActivityIndicator color={colors.white} />
-                  ) : (
-                    <Text style={styles.cancelButtonText}>
-                      Cancellation disabled in demo
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              )}
             </View>
           );
         })
@@ -332,17 +273,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonText: {
-    color: colors.white,
-    fontWeight: '800',
-  },
-  cancelButton: {
-    backgroundColor: colors.danger,
-    padding: spacing.md,
-    borderRadius: 10,
-    marginTop: spacing.lg,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
     color: colors.white,
     fontWeight: '800',
   },

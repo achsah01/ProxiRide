@@ -1,3 +1,4 @@
+/* global AbortSignal */
 import { Router } from 'express';
 import { hasExactlyOneWccEndpoint, resolveChennaiAddress } from '../services/routeAddress';
 

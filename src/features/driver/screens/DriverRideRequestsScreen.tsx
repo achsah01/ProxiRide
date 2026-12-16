@@ -1,4 +1,3 @@
-
 import React, { useCallback, useState } from 'react';
 import {
   View,
@@ -8,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -17,15 +15,9 @@ import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
 import { useAuth } from '../../../context/AuthContext';
 import { getUsers } from '../../../services/api/userApi';
-import {
-  getDriverBookings,
-  decideBooking,
-} from '../../../services/api/bookingApi';
+import { getDriverBookings } from '../../../services/api/bookingApi';
 
-import type {
-  DriverBooking,
-  BookingDecision,
-} from '../../../services/api/bookingApi';
+import type { DriverBooking } from '../../../services/api/bookingApi';
 
 const DriverRideRequestsScreen = () => {
   const { user } = useAuth();
@@ -34,7 +26,6 @@ const DriverRideRequestsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [processingId, setProcessingId] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
     if (!user || user.role !== 'driver') {
@@ -62,9 +53,8 @@ const DriverRideRequestsScreen = () => {
         );
       }
 
-const bookings = await getDriverBookings(driver.id);
-
-      setBookings(bookings);
+const driverBookings = await getDriverBookings(driver.id);
+setBookings(driverBookings);
     } catch (err) {
       setError(
         err instanceof Error
@@ -86,73 +76,6 @@ const bookings = await getDriverBookings(driver.id);
   const handleRefresh = () => {
     setRefreshing(true);
     loadRequests().catch(() => undefined);
-  };
-
-  const submitDecision = async (
-    booking: DriverBooking,
-    decision: BookingDecision,
-  ) => {
-    if (!user) {
-      setError('Please sign in again.');
-      return;
-    }
-
-    setProcessingId(booking.id);
-    setError(null);
-
-    try {
-      const users = await getUsers();
-
-      const driver = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'DRIVER',
-      );
-
-      if (!driver) {
-        throw new Error('Driver account not found.');
-      }
-
-      await decideBooking(booking.id, driver.id, decision);
-      await loadRequests();
-
-      Alert.alert(
-        'Demo request updated',
-        decision === 'ACCEPT'
-          ? 'The demo booking has been accepted.'
-          : 'The demo booking has been rejected.',
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to update this request.',
-      );
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
-  const confirmDecision = (
-    booking: DriverBooking,
-    decision: BookingDecision,
-  ) => {
-    const action = decision === 'ACCEPT' ? 'accept' : 'reject';
-
-    Alert.alert(
-      `${decision === 'ACCEPT' ? 'Accept' : 'Reject'} demo request?`,
-      `Are you sure you want to ${action} this passenger's demo booking?`,
-      [
-        { text: 'Go Back', style: 'cancel' },
-        {
-          text: decision === 'ACCEPT' ? 'Accept' : 'Reject',
-          style: decision === 'REJECT' ? 'destructive' : 'default',
-          onPress: () => {
-            void submitDecision(booking, decision);
-          },
-        },
-      ],
-    );
   };
 
   const formatDeparture = (value: string) => {
@@ -227,8 +150,6 @@ const bookings = await getDriverBookings(driver.id);
       ) : (
         bookings.map(booking => {
           const status = booking.status.toUpperCase();
-          const isPending = status === 'PENDING';
-          const isProcessing = processingId === booking.id;
 
           return (
             <View key={booking.id} style={styles.card}>
@@ -270,36 +191,6 @@ const bookings = await getDriverBookings(driver.id);
               <Text style={styles.bookingId}>
                 Booking ID: {booking.id}
               </Text>
-
-              {isPending && (
-                <View style={styles.actions}>
-                  <TouchableOpacity
-                    style={[
-                      styles.acceptButton,
-                      (processingId !== null) && styles.disabledButton,
-                    ]}
-                    disabled={true}
-                    onPress={() => undefined}
-                  >
-                    {isProcessing ? (
-                      <ActivityIndicator color={colors.white} />
-                    ) : (
-                      <Text style={styles.buttonText}>Disabled</Text>
-                    )}
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.rejectButton,
-                      (processingId !== null) && styles.disabledButton,
-                    ]}
-                    disabled={true}
-                    onPress={() => undefined}
-                  >
-                    <Text style={styles.buttonText}>Disabled</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
             </View>
           );
         })
@@ -368,28 +259,6 @@ const styles = StyleSheet.create({
     color: colors.secondaryText,
     fontSize: 10,
     marginTop: spacing.md,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginTop: spacing.lg,
-  },
-  acceptButton: {
-    flex: 1,
-    backgroundColor: colors.success,
-    padding: spacing.md,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  rejectButton: {
-    flex: 1,
-    backgroundColor: colors.danger,
-    padding: spacing.md,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  disabledButton: {
-    opacity: 0.5,
   },
   button: {
     backgroundColor: colors.primary,
