@@ -1,5 +1,8 @@
 
 import React, { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../../navigation/types';
 import {
   Alert,
   ScrollView,
@@ -15,6 +18,7 @@ import colors from '../../../theme/colors';
 import PassengerQuickLinks from '../components/PassengerQuickLinks';
 
 const PassengerHomeScreen = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [pickup, setPickup] = useState('');
   const [drop, setDrop] = useState('');
 
@@ -27,10 +31,10 @@ const PassengerHomeScreen = () => {
       return;
     }
 
-    Alert.alert(
-      'Search Rides',
-      `Pickup: ${pickup}\nDrop: ${drop}\n\nRide search will be connected to the backend in a later stage.`,
-    );
+    navigation.navigate('RideResults', {
+      pickup: pickup.trim(),
+      drop: drop.trim(),
+    });
   };
 
   const showComingSoon = (feature: string) => {

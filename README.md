@@ -111,3 +111,28 @@ To learn more about React Native, take a look at the following resources:
 - [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+
+
+## Operational workflow branch
+
+The `feature/operational-carpool-workflows` branch preserves the existing ride and booking backend while adding passenger search navigation, driver trip lifecycle actions, and optional Google Routes API estimates on ride details. The other branch's routing work was used as a reference; its changes that removed ride/booking routes and the related Prisma models were not merged.
+
+### Google Routes API setup
+
+Set `GOOGLE_ROUTES_API_KEY` as a **backend-only** environment secret. Enable the Google Routes API for the associated Google Cloud project and restrict the key to the Routes API and the backend's permitted server environment. Do not place this key in React Native source code or commit it.
+
+The mobile app requests `POST /api/maps/route`; the backend calculates up to three driving routes and returns distance, estimated duration, typical duration, and route geometry. The app can open the selected origin/destination in Google Maps. This is not live vehicle tracking, route-overlap matching, place autocomplete, or a native embedded Google Maps SDK map.
+
+### Driver trip lifecycle
+
+The backend supports these transitions:
+- `UPCOMING → IN_PROGRESS`
+- `UPCOMING → CANCELLED`
+- `IN_PROGRESS → COMPLETED`
+- `IN_PROGRESS → CANCELLED`
+
+Cancelling a ride cancels its pending/accepted bookings and releases its reserved seats. Completing a ride marks accepted bookings completed, cancels any still-pending requests, and clears the active seat reservation count.
+
+### Important limitations
+
+This is still a development prototype. The existing app's authentication is local/demo-only, and API endpoints still trust client-supplied user IDs. Driver licence/vehicle approval is not backed by a real verification workflow, so ride publishing remains locked in the mobile UI. Do not use this branch to arrange real journeys or deploy it as a public transport service. A proper authenticated API, WCC email ownership verification, driver/vehicle review, privacy controls, route matching, pickup coordination, live location, notifications, and safety escalation are required before a real-world pilot.

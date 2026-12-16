@@ -16,6 +16,7 @@ import { useRides } from '../../../context/RideContext';
 import AppHeader from '../../../components/common/AppHeader';
 import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
+import GoogleRouteCard from '../components/GoogleRouteCard';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -98,6 +99,8 @@ const RideDetailsScreen = ({ navigation, route }: Props) => {
         <Text style={styles.label}>FARE PER SEAT</Text>
         <Text style={styles.price}>₹{ride.farePerSeat}</Text>
       </View>
+
+      <GoogleRouteCard pickup={ride.pickup} drop={ride.drop} />
 
       <View style={styles.noticeCard}>
         <Text style={styles.noticeTitle}>Demo information</Text>

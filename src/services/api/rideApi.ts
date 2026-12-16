@@ -81,3 +81,20 @@ export async function getRides(): Promise<ApiRide[]> {
 
 
 }
+
+
+export type RideLifecycleStatus = 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+
+export async function updateRideStatus(
+  rideId: string,
+  driverId: string,
+  status: RideLifecycleStatus,
+): Promise<{ success: boolean; message: string; ride: ApiRide }> {
+  return apiRequest<{ success: boolean; message: string; ride: ApiRide }>(
+    `/api/rides/${encodeURIComponent(rideId)}/status`,
+    {
+      method: 'PATCH',
+      body: { driverId, status },
+    },
+  );
+}
