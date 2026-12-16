@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { hasExactlyOneWccEndpoint, resolveChennaiAddress } from '../services/routeAddress';
 
 const router = Router();
 
@@ -10,8 +11,6 @@ type ProviderRoute = {
   staticDuration?: string;
   polyline?: { encodedPolyline?: string };
 };
-
-import { WCC_ADDRESS, hasExactlyOneWccEndpoint, resolveChennaiAddress } from '../services/routeAddress';
 
 const decodePolyline = (encoded: string): RoutePoint[] => {
   const points: RoutePoint[] = [];
@@ -70,7 +69,13 @@ const allowRequest = (key: string, now: number) => {
 // Individual route planning only. This endpoint does not locate, match, or contact other people.
 router.post('/route', async (req, res) => {
   const key = req.ip || req.socket.remoteAddress || 'unknown';
-  if (!allowRequest(key, Date.now())) {
+  const now = Date.now();
+  if (minuteBuckets.size > 2000) {
+    for (const [address, bucket] of minuteBuckets) {
+      if (now - bucket.start >= 60_000) minuteBuckets.delete(address);
+    }
+  }
+  if (!allowRequest(key, now)) {
     res.status(429).json({ success: false, message: 'Route request limit reached. Please try again shortly.' });
     return;
   }
