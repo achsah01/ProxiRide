@@ -26,10 +26,13 @@ const decodePolyline = (encoded: string): RoutePoint[] => {
       if (index >= encoded.length) throw new Error('Malformed route geometry.');
       byte = encoded.charCodeAt(index++) - 63;
       if (byte < 0 || byte > 63) throw new Error('Malformed route geometry.');
+      // Encoded-polyline decoding requires 5-bit bitwise operations.
+      // eslint-disable-next-line no-bitwise -- Required by the Google encoded-polyline format.
       result |= (byte & 0x1f) << shift;
       shift += 5;
       if (shift > 30) throw new Error('Malformed route geometry.');
     } while (byte >= 0x20);
+    // eslint-disable-next-line no-bitwise -- Required to restore signed zig-zag encoded deltas.
     return result & 1 ? ~(result >> 1) : result >> 1;
   };
 
@@ -83,6 +86,7 @@ router.post('/route', async (req, res) => {
   const rawPickup = typeof req.body?.pickup === 'string' ? req.body.pickup.trim() : '';
   const rawDrop = typeof req.body?.drop === 'string' ? req.body.drop.trim() : '';
   if (!rawPickup || !rawDrop || rawPickup.length > 300 || rawDrop.length > 300 ||
+      // eslint-disable-next-line no-control-regex -- Reject control characters in user-supplied addresses.
       /[\u0000-\u001f]/.test(rawPickup + rawDrop)) {
     res.status(400).json({ success: false, message: 'Enter valid pickup and destination addresses (up to 300 characters each).' });
     return;
