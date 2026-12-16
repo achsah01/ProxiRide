@@ -114,7 +114,7 @@ To learn more about React Native, take a look at the following resources:
 
 ## Chennai road-routing demo
 
-The passenger results screen can request road-accurate preview routes between a fixed allowlist of public Chennai landmarks. The backend calls Google Routes API and returns route geometry, up to three route alternatives, road distance, traffic-aware duration, and normal duration. The mobile app draws the returned geometry over OpenStreetMap tiles.
+The passenger results screen requests road routes between a fixed allowlist of public Chennai landmarks. The backend calls Google Routes API and returns route geometry, up to three route alternatives, road distance, traffic-aware duration, and normal duration. The mobile app draws the returned geometry over OpenStreetMap tiles. A separate road-based demo matcher now calculates the requested road route, each fictional offer's baseline road route, and a waypoint route that inserts the requested pickup and drop in order.
 
 Supported demo landmarks include WCC Campus, Government Museum (Egmore), Marina Beach, Guindy National Park, T. Nagar, Egmore Station, Nungambakkam, Chennai Lighthouse, Saidapet, and Nandanam. Every preview must start or end at WCC Campus. Free-form addresses and live device locations are not sent to the routing provider.
 
@@ -127,7 +127,13 @@ Supported demo landmarks include WCC Campus, Government Museum (Egmore), Marina 
 
 Never put the Google key in React Native code, app config, screenshots, chat, or source control. Do not commit the real `.env` file.
 
-### Demo limitations
+### Road-based demo matching
 
-This feature is a route-preview demonstration, not a production transport service. It does not collect GPS, publish rides, match real people, dispatch drivers, accept bookings, share live locations, or coordinate journeys. The ranked offer cards still use the existing fictional sample matcher; road-route metrics are shown separately and are not yet inputs to that score. The map display uses OpenStreetMap tiles, while Google Routes API supplies the road geometry and estimates.
+`POST /api/demo-routing/matches` accepts only supported public landmarks, requires WCC Campus as one endpoint, and evaluates the four fixed fictional offers. It calculates direction-aware road-polyline corridor coverage, pickup/drop proximity to the offer road path, the original offer route distance, and the route distance after inserting the passenger's pickup and drop as ordered intermediate waypoints. Candidates are filtered by direction, overlap, access distance, added route distance, and sample departure-time difference, then ranked with weights of 40% overlap, 15% access proximity, 30% detour, and 15% sample time compatibility. Provider responses are cached in memory for 15 minutes (up to 300 route entries); the endpoint applies a per-process in-memory request limit. If road routing fails, the app shows an unavailable state instead of reverting to the old straight-line matcher.
+
+Run backend checks from `backend/` with `npm run typecheck`, `npm test`, and `npm run build`.
+
+### Demo limitations and deployment status
+
+This is an engineering demonstration, **not a production transport service or deployment-ready ride-matching system**. It does not collect GPS, publish rides, match real people, dispatch drivers, accept bookings, share live locations, or coordinate journeys. The matcher uses a fixed four-offer fixture and road-polyline proximity (not authoritative road-segment IDs); its departure schedules are fictional samples. The cache and rate limit are process-local and must be replaced with shared infrastructure for multi-instance deployment. Provider quotas, billing, key restrictions, observability, load testing, and an adult/college-administered deployment review are still required. The map display uses OpenStreetMap tiles, while Google Routes API supplies road geometry and estimates.
 
