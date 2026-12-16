@@ -3,7 +3,6 @@ import { Text, View, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { PassengerTabParamList } from './types';
 import PassengerHomeScreen from '../features/passenger/screens/PassengerHomeScreen';
-import PassengerBookingsScreen from '../features/passenger/screens/PassengerBookingsScreen';
 import PassengerNotificationsScreen from '../features/passenger/screens/PassengerNotificationsScreen';
 import PassengerProfileScreen from '../features/passenger/screens/PassengerProfileScreen';
 import colors from '../theme/colors';
@@ -31,18 +30,13 @@ const PassengerTabs = () => (
     }}
   >
     <Tab.Screen name="Search" component={PassengerHomeScreen} options={{
-      title: 'Search Rides',
-      tabBarAccessibilityLabel: 'Search rides tab',
+      title: 'Plan route',
+      tabBarAccessibilityLabel: 'Plan route tab',
       tabBarIcon: ({ focused }) => <TabIcon glyph="⌕" focused={focused} />,
     }} />
-    <Tab.Screen name="MyRides" component={PassengerBookingsScreen} options={{
-      title: 'My Rides',
-      tabBarAccessibilityLabel: 'My rides tab',
-      tabBarIcon: ({ focused }) => <TabIcon glyph="▤" focused={focused} />,
-    }} />
     <Tab.Screen name="Notifications" component={PassengerNotificationsScreen} options={{
-      title: 'Notifications',
-      tabBarAccessibilityLabel: 'Notifications tab',
+      title: 'Updates',
+      tabBarAccessibilityLabel: 'Updates tab',
       tabBarIcon: ({ focused }) => <TabIcon glyph="!" focused={focused} />,
     }} />
     <Tab.Screen name="Profile" component={PassengerProfileScreen} options={{
@@ -54,24 +48,10 @@ const PassengerTabs = () => (
 );
 
 const styles = StyleSheet.create({
-  tabBar: {
-    height: 68,
-    paddingTop: 7,
-    paddingBottom: 7,
-    backgroundColor: colors.white,
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    elevation: 10,
-  },
+  tabBar: { height: 68, paddingTop: 7, paddingBottom: 7, backgroundColor: colors.white, borderTopColor: colors.border, borderTopWidth: 1, elevation: 10 },
   tabItem: { paddingVertical: 1 },
   tabLabel: { fontSize: 10, fontWeight: '700' },
-  iconWrap: {
-    width: 29,
-    height: 25,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconWrap: { width: 29, height: 25, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: '#FCE5EE' },
   icon: { color: colors.secondaryText, fontSize: 21, fontWeight: '700', lineHeight: 24 },
   iconActive: { color: colors.primaryDark },
