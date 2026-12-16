@@ -2,8 +2,6 @@ import { Router } from 'express';
 
 const router = Router();
 
-const WCC_ADDRESS =
-  "Women's Christian College, 369X+VCM, 51, College Road, opposite Standard Chartered Bank, Subba Road Avenue, Nungambakkam, Chennai, Tamil Nadu 600006, India";
 
 type RoutePoint = { lat: number; lng: number };
 type ProviderRoute = {
@@ -13,22 +11,7 @@ type ProviderRoute = {
   polyline?: { encodedPolyline?: string };
 };
 
-const normalize = (value: string) =>
-  value.normalize('NFKD').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-
-const isWcc = (value: string) => {
-  const normalized = normalize(value);
-  return normalized.includes('womens christian college') ||
-    normalized.includes('369x vcm') ||
-    normalized === 'wcc' ||
-    normalized === 'wcc campus';
-};
-
-const resolveAddress = (value: string) => isWcc(value)
-  ? WCC_ADDRESS
-  : /chennai/i.test(value)
-    ? value
-    : `${value}, Chennai, Tamil Nadu, India`;
+import { WCC_ADDRESS, hasExactlyOneWccEndpoint, resolveChennaiAddress } from '../services/routeAddress';
 
 const decodePolyline = (encoded: string): RoutePoint[] => {
   const points: RoutePoint[] = [];
@@ -99,13 +82,13 @@ router.post('/route', async (req, res) => {
     res.status(400).json({ success: false, message: 'Enter valid pickup and destination addresses (up to 300 characters each).' });
     return;
   }
-  if (isWcc(rawPickup) === isWcc(rawDrop)) {
+  if (!hasExactlyOneWccEndpoint(rawPickup, rawDrop)) {
     res.status(400).json({ success: false, message: 'Set exactly one endpoint to Women’s Christian College, Chennai.' });
     return;
   }
 
-  const pickup = resolveAddress(rawPickup);
-  const drop = resolveAddress(rawDrop);
+  const pickup = resolveChennaiAddress(rawPickup);
+  const drop = resolveChennaiAddress(rawDrop);
   const apiKey = process.env.GOOGLE_ROUTES_API_KEY;
   if (!apiKey) {
     res.status(503).json({ success: false, message: 'Google Routes API is not configured. Set GOOGLE_ROUTES_API_KEY in the backend secret environment.' });
