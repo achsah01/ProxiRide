@@ -1,6 +1,6 @@
 
 import { Router } from 'express';
-import { RideStatus, UserRole, BookingStatus } from '@prisma/client';
+import { Prisma, RideStatus, UserRole, BookingStatus } from '@prisma/client';
 import prisma from '../config/prisma';
 
 const router = Router();
