@@ -79,13 +79,13 @@ const bookings = await getDriverBookings(driver.id);
 
   useFocusEffect(
     useCallback(() => {
-      void loadRequests();
+      loadRequests().catch(() => undefined);
     }, [loadRequests]),
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
-    void loadRequests();
+    loadRequests().catch(() => undefined);
   };
 
   const submitDecision = async (
