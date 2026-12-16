@@ -1,3 +1,5 @@
-// Android emulator uses 10.0.2.2 to reach your Windows computer.
-// For a physical phone, replace this with your computer's LAN IPv4 address.
-export const API_BASE_URL = 'http://10.0.2.2:4000';
+// Local Android emulator endpoint. For a physical phone, use the development
+// computer's private LAN IPv4 address. Release builds use the deployed Render API.
+export const API_BASE_URL = __DEV__
+  ? 'http://10.0.2.2:4000'
+  : 'https://proxiride-api-ceg7.onrender.com';

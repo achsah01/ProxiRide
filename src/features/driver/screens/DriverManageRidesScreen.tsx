@@ -76,13 +76,13 @@ const DriverManageRidesScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
-      void loadRides();
+      loadRides().catch(() => undefined);
     }, [loadRides]),
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
-    void loadRides();
+    loadRides().catch(() => undefined);
   };
 
   const formatDeparture = (value: string) => {

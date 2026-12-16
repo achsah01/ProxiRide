@@ -4,5 +4,5 @@ export const driverStatus = {
   vehicleApproved: false,
 };
 
-export const canPublishRides =
-  driverStatus.licenceApproved && driverStatus.vehicleApproved;
+// Publishing stays hard-locked throughout the demo, even if sample statuses change.
+export const canPublishRides = false;

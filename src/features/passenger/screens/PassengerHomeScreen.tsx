@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   Alert,
@@ -10,27 +9,62 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import type { RootStackParamList, PassengerTabParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
-import PassengerQuickLinks from '../components/PassengerQuickLinks';
 
-const PassengerHomeScreen = () => {
-  const [pickup, setPickup] = useState('');
+type Props = CompositeScreenProps<BottomTabScreenProps<PassengerTabParamList, 'Search'>, NativeStackScreenProps<RootStackParamList>>;
+
+const normalizeCampusLocation = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const isWccCampus = (value: string) => {
+  const normalized = normalizeCampusLocation(value);
+  return (
+    normalized === 'wcc campus' ||
+    normalized.includes('womens christian college') ||
+    normalized.includes('369x vcm')
+  );
+};
+
+const WCC_ADDRESS = "Women's Christian College, 369X+VCM, 51, College Road, opposite Standard Chartered Bank, Subba Road Avenue, Nungambakkam, Chennai, Tamil Nadu 600006, India";
+
+const PassengerHomeScreen = ({ navigation }: Props) => {
+  const [pickup, setPickup] = useState(WCC_ADDRESS);
   const [drop, setDrop] = useState('');
 
   const handleSearch = () => {
-    if (!pickup.trim() || !drop.trim()) {
-      Alert.alert(
-        'Missing details',
-        'Please enter both pickup and drop locations.',
-      );
+    let selectedPickup = pickup.trim();
+    let selectedDrop = drop.trim();
+
+    if (!selectedPickup && !selectedDrop) {
+      Alert.alert('Destination required', 'Enter a Chennai destination. WCC Campus is filled in by default.');
       return;
     }
+    if (!selectedPickup) selectedPickup = WCC_ADDRESS;
+    if (!selectedDrop) selectedDrop = WCC_ADDRESS;
 
-    Alert.alert(
-      'Search Rides',
-      `Pickup: ${pickup}\nDrop: ${drop}\n\nRide search will be connected to the backend in a later stage.`,
-    );
+    if (isWccCampus(selectedPickup) === isWccCampus(selectedDrop)) {
+      if (isWccCampus(selectedPickup)) {
+        Alert.alert('Destination required', 'Enter a different Chennai destination in the drop field.');
+        return;
+      }
+      selectedDrop = WCC_ADDRESS;
+      setDrop(WCC_ADDRESS);
+    }
+
+    navigation.navigate('RideResults', {
+      pickup: selectedPickup,
+      drop: selectedDrop,
+    });
   };
 
   const showComingSoon = (feature: string) => {
@@ -39,42 +73,39 @@ const PassengerHomeScreen = () => {
 
   return (
     <View style={styles.container}>
-    <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* HEADER */}
         <View style={styles.header}>
           <View>
             <Text style={styles.logo}>
               PROXI<Text style={styles.logoPink}>-RIDE</Text>
             </Text>
-            <Text style={styles.tagline}>Your campus. Your ride.</Text>
+            <Text style={styles.tagline}>Your campus. Your route.</Text>
           </View>
 
           <TouchableOpacity
             style={styles.profileButton}
-            onPress={() => showComingSoon('My Profile')}
+            onPress={() => navigation.navigate('Profile')}
             accessibilityLabel="Open profile"
           >
             <Text style={styles.profileIcon}>P</Text>
           </TouchableOpacity>
         </View>
 
-        {/* WELCOME */}
         <View style={styles.welcomeSection}>
           <Text style={styles.welcomeSmall}>WELCOME BACK</Text>
           <Text style={styles.welcomeTitle}>Where are you going?</Text>
           <Text style={styles.welcomeSubtitle}>
-            Find a ride and travel together.
+            Get real road directions to or from Women’s Christian College.
           </Text>
         </View>
 
-        {/* SEARCH CARD */}
         <View style={styles.searchCard}>
-          <Text style={styles.cardTitle}>Find your ride</Text>
+          <Text style={styles.cardTitle}>Plan a route</Text>
 
           <View style={styles.locationRow}>
             <View style={styles.locationSymbols}>
@@ -87,7 +118,7 @@ const PassengerHomeScreen = () => {
               <Text style={styles.inputLabel}>PICKUP LOCATION</Text>
               <TextInput
                 style={styles.locationInput}
-                placeholder="Enter pickup point"
+                placeholder="WCC Campus is the default pickup"
                 placeholderTextColor={colors.secondaryText}
                 value={pickup}
                 onChangeText={setPickup}
@@ -99,7 +130,7 @@ const PassengerHomeScreen = () => {
               <Text style={styles.inputLabel}>DROP LOCATION</Text>
               <TextInput
                 style={styles.locationInput}
-                placeholder="Where do you want to go?"
+                placeholder="Enter a real Chennai address or place"
                 placeholderTextColor={colors.secondaryText}
                 value={drop}
                 onChangeText={setDrop}
@@ -108,36 +139,28 @@ const PassengerHomeScreen = () => {
             </View>
           </View>
 
+          <Text style={styles.campusHint}>
+            Either pickup or drop must be Women’s Christian College. The other endpoint is entered as a real Chennai address; Google Routes API resolves it and calculates the road route.
+          </Text>
+
           <TouchableOpacity
             style={styles.searchButton}
             onPress={handleSearch}
             activeOpacity={0.85}
           >
-            <Text style={styles.searchButtonText}>Search Rides</Text>
+            <Text style={styles.searchButtonText}>Get Road Directions</Text>
             <Text style={styles.searchArrow}>→</Text>
           </TouchableOpacity>
         </View>
 
-        {/* QUICK ACTIONS */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Quick access</Text>
+          <Text style={styles.sectionTitle}>More</Text>
         </View>
 
         <View style={styles.quickActions}>
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => showComingSoon('My Bookings')}
-          >
-            <View style={[styles.actionIcon, styles.iconPink]}>
-              <Text style={styles.actionEmoji}>🎫</Text>
-            </View>
-            <Text style={styles.actionTitle}>My Bookings</Text>
-            <Text style={styles.actionSubtitle}>View your rides</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.actionCard}
-            onPress={() => showComingSoon('Notifications')}
+            onPress={() => navigation.navigate('Notifications')}
           >
             <View style={[styles.actionIcon, styles.iconPurple]}>
               <Text style={styles.actionEmoji}>🔔</Text>
@@ -154,41 +177,38 @@ const PassengerHomeScreen = () => {
               <Text style={styles.actionEmoji}>💬</Text>
             </View>
             <Text style={styles.actionTitle}>Help & Support</Text>
-            <Text style={styles.actionSubtitle}>We can help</Text>
+            <Text style={styles.actionSubtitle}>Demo information</Text>
           </TouchableOpacity>
         </View>
 
-        {/* SAFETY CARD */}
         <View style={styles.safetyCard}>
           <View style={styles.safetyIcon}>
             <Text style={styles.safetyEmoji}>🛡️</Text>
           </View>
 
           <View style={styles.safetyTextContainer}>
-            <Text style={styles.safetyTitle}>Your safety matters</Text>
+            <Text style={styles.safetyTitle}>Route planning</Text>
             <Text style={styles.safetyDescription}>
-              Check ride and driver details before confirming a booking.
+              Real address-based road directions only. This screen does not match passengers and drivers or coordinate rides.
             </Text>
           </View>
         </View>
 
-        {/* UPCOMING RIDE PLACEHOLDER */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Upcoming ride</Text>
+          <Text style={styles.sectionTitle}>Route planning</Text>
         </View>
 
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyEmoji}>🛵</Text>
-          <Text style={styles.emptyTitle}>No upcoming rides</Text>
+          <Text style={styles.emptyEmoji}>🗺️</Text>
+          <Text style={styles.emptyTitle}>Ready for directions</Text>
           <Text style={styles.emptyDescription}>
-            Your confirmed bookings will appear here.
+            Your road route and available alternatives will appear after you enter a destination.
           </Text>
         </View>
 
         <Text style={styles.footerText}>
-          Made for campus communities ❤️
+          Made for campus communities
         </Text>
-        <PassengerQuickLinks />
       </ScrollView>
     </View>
   );
@@ -320,6 +340,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
     marginVertical: 7,
   },
+  campusHint: {
+    color: colors.secondaryText,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 12,
+  },
   searchButton: {
     backgroundColor: colors.primary,
     borderRadius: 13,
@@ -355,7 +381,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   actionCard: {
-    width: '31.5%',
+    width: '48%',
     backgroundColor: colors.white,
     borderRadius: 16,
     paddingVertical: 14,

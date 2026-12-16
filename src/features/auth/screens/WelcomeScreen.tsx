@@ -1,12 +1,5 @@
-
 import React from 'react';
-import {
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  View,
-  Pressable,
-} from 'react-native';
+import { SafeAreaView, StyleSheet, Text, View, Pressable } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 
@@ -18,105 +11,32 @@ function WelcomeScreen({ navigation }: Props) {
       <View style={styles.content}>
         <Text style={styles.logo}>PROXI-RIDE</Text>
         <Text style={styles.tagline}>Your journey, simplified.</Text>
-
         <Text style={styles.heading}>Welcome!</Text>
         <Text style={styles.description}>
-          Choose how you want to use PROXI-RIDE.
+          Plan a real road journey to or from Women’s Christian College.
         </Text>
-
         <Pressable
           style={styles.passengerButton}
-          onPress={() =>
-  navigation.navigate('Auth', {
-    role: 'passenger',
-  })
-}
+          onPress={() => navigation.navigate('Auth', { role: 'passenger' })}
         >
-          <Text style={styles.buttonText}>Continue as Passenger</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.driverButton}
-          onPress={() =>
-  navigation.navigate('Auth', {
-    role: 'driver',
-  })
-}
-        >
-          <Text style={styles.driverButtonText}>Continue as Driver</Text>
+          <Text style={styles.buttonText}>Continue</Text>
         </Pressable>
       </View>
-
       <Text style={styles.footer}>PROXI-RIDE © 2026</Text>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F7FA',
-    justifyContent: 'space-between',
-    padding: 24,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  logo: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#172554',
-    textAlign: 'center',
-    letterSpacing: 1,
-  },
-  tagline: {
-    textAlign: 'center',
-    color: '#64748B',
-    marginTop: 8,
-    marginBottom: 60,
-  },
-  heading: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#172554',
-    marginBottom: 10,
-  },
-  description: {
-    fontSize: 15,
-    color: '#64748B',
-    marginBottom: 30,
-  },
-  passengerButton: {
-    backgroundColor: '#1D4ED8',
-    padding: 17,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  driverButton: {
-    backgroundColor: '#FFFFFF',
-    padding: 17,
-    borderRadius: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#1D4ED8',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  driverButtonText: {
-    color: '#1D4ED8',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  footer: {
-    textAlign: 'center',
-    color: '#94A3B8',
-    paddingVertical: 12,
-  },
+  container: { flex: 1, backgroundColor: '#F5F7FA', justifyContent: 'space-between', padding: 24 },
+  content: { flex: 1, justifyContent: 'center' },
+  logo: { fontSize: 32, fontWeight: '800', color: '#172554', textAlign: 'center', letterSpacing: 1 },
+  tagline: { textAlign: 'center', color: '#64748B', marginTop: 8, marginBottom: 60 },
+  heading: { fontSize: 28, fontWeight: '700', color: '#172554', marginBottom: 10 },
+  description: { fontSize: 15, color: '#64748B', marginBottom: 30 },
+  passengerButton: { backgroundColor: '#1D4ED8', padding: 17, borderRadius: 12, alignItems: 'center' },
+  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  footer: { textAlign: 'center', color: '#94A3B8', paddingVertical: 12 },
 });
 
 export default WelcomeScreen;

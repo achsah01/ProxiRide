@@ -1,159 +1,53 @@
-
-import React, { useCallback } from 'react';import {
-  ActivityIndicator,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  RefreshControl,
-} from 'react-native';
-
-import { useFocusEffect } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../../navigation/types';
+import React, { useEffect, useState } from 'react';
+import { Linking, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
-import { useRides } from '../../../context/RideContext';
+import RouteMapPreview from '../components/DemoMapPreview';
+import { fetchRoadRoutes, formatDistance, formatDuration, type RoadRoute } from '../../../services/api/demoRoutingApi';
 
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  'RideResults'
->;
+type Props = NativeStackScreenProps<RootStackParamList, 'RideResults'>;
 
 const RideResultsScreen = ({ navigation, route }: Props) => {
   const { pickup, drop } = route.params;
+  const [routes, setRoutes] = useState<RoadRoute[]>([]);
+  const [selectedRouteId, setSelectedRouteId] = useState('1');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const {
-    rides,
-    loading,
-    error,
-    refreshRides,
-  } = useRides();
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    fetchRoadRoutes(pickup, drop)
+      .then(result => {
+        if (!active) return;
+        setRoutes(result.routes);
+        setSelectedRouteId(result.routes[0]?.id ?? '1');
+      })
+      .catch(reason => {
+        if (!active) return;
+        setRoutes([]);
+        setError(reason instanceof Error ? reason.message : 'Could not calculate this road route.');
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [pickup, drop]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void refreshRides();
-    }, [refreshRides]),
-  );
-
-  const matchingRides = rides.filter(
-    ride =>
-      ride.status === 'upcoming' &&
-      ride.availableSeats > 0 &&
-      ride.pickup.toLowerCase().includes(pickup.trim().toLowerCase()) &&
-      ride.drop.toLowerCase().includes(drop.trim().toLowerCase()),
-  );
-
-  const renderRideCards = () => {
-    if (loading && rides.length === 0) {
-      return (
-        <View style={styles.stateCard}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.stateText}>Loading available rides...</Text>
-        </View>
-      );
-    }
-
-    if (error && rides.length === 0) {
-      return (
-        <View style={styles.stateCard}>
-          <Text style={styles.emptyTitle}>Unable to load rides</Text>
-          <Text style={styles.stateText}>{error}</Text>
-
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => void refreshRides()}
-          >
-            <Text style={styles.buttonText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
-      );
-    }
-
-    if (matchingRides.length === 0) {
-      return (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>
-            No matching demo rides
-          </Text>
-          <Text style={styles.emptyText}>
-            Try another pickup or drop location. The current list
-            contains only a few sample rides.
-          </Text>
-          <TouchableOpacity
-            style={styles.outlineButton}
-            onPress={() => void refreshRides()}
-          >
-            <Text style={styles.outlineButtonText}>Refresh rides</Text>
-          </TouchableOpacity>
-        </View>
-      );
-    }
-
-    return matchingRides.map(ride => (
-      <View key={ride.id} style={styles.rideCard}>
-        <View style={styles.topRow}>
-          <View style={styles.driverBox}>
-            <Text style={styles.driver}>{ride.driverName}</Text>
-            <Text style={styles.rating}>
-              Demo driver · Not verified
-            </Text>
-          </View>
-
-          <View style={styles.priceBox}>
-            <Text style={styles.price}>₹{ride.farePerSeat}</Text>
-            <Text style={styles.perPerson}>per seat</Text>
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.info}>
-          🕒 Departure: {ride.departureTime}
-        </Text>
-
-        <Text style={styles.info}>
-          📍 {ride.pickup} to {ride.drop}
-        </Text>
-
-        <Text style={styles.seats}>
-          {ride.availableSeats} demo seat(s) shown
-        </Text>
-
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() =>
-            navigation.navigate('RideDetails', {
-              rideId: ride.id,
-            })
-          }
-        >
-          <Text style={styles.buttonText}>
-            View Ride Details →
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={styles.notice}>
-          Sample ride only. No real ride is available or reserved.
-        </Text>
-      </View>
-    ));
+  const selectedRoute = routes.find(item => item.id === selectedRouteId) ?? routes[0];
+  const openNavigation = async () => {
+    const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(pickup)}&destination=${encodeURIComponent(drop)}&travelmode=driving`;
+    try { await Linking.openURL(url); }
+    catch { setError('Could not open Google Maps on this device.'); }
   };
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>← Back</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.heading}>Available Rides</Text>
-        <Text style={styles.subheading}>
-          Demo rides matching your search
-        </Text>
+        <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
+        <Text style={styles.heading}>Road Directions</Text>
+        <Text style={styles.subheading}>Real address-based routes for an individual journey</Text>
       </View>
 
       <View style={styles.routeCard}>
@@ -162,188 +56,74 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         <Text style={styles.routeText}>● {drop}</Text>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void refreshRides()}
-            tintColor={colors.primary}
-          />
-        }
-      >
-        {error && rides.length > 0 && (
-          <Text style={styles.warningText}>
-            Refresh failed: {error}
-          </Text>
-        )}
+      <View style={styles.roadRouteCard}>
+        <Text style={styles.roadRouteTitle}>Google road route results</Text>
+        {loading ? <Text style={styles.bodyText}>Resolving addresses and calculating road routes…</Text> :
+          selectedRoute ? <>
+            <View style={styles.metricRow}>
+              <View style={styles.metric}><Text style={styles.metricValue}>{formatDistance(selectedRoute.distanceMeters)}</Text><Text style={styles.metricLabel}>Road distance</Text></View>
+              <View style={styles.metric}><Text style={styles.metricValue}>{formatDuration(selectedRoute.estimatedDurationSeconds)}</Text><Text style={styles.metricLabel}>Estimated road ETA</Text></View>
+              <View style={styles.metric}><Text style={styles.metricValue}>{formatDuration(selectedRoute.normalDurationSeconds)}</Text><Text style={styles.metricLabel}>Typical ETA</Text></View>
+            </View>
+            <Text style={styles.bodyText}>Available route alternatives:</Text>
+            <View style={styles.alternatives}>
+              {routes.map(item => <TouchableOpacity key={item.id}
+                style={[styles.altButton, selectedRoute.id === item.id && styles.altSelected]}
+                onPress={() => setSelectedRouteId(item.id)}>
+                <Text style={[styles.altText, selectedRoute.id === item.id && styles.altTextSelected]}>{item.label}</Text>
+              </TouchableOpacity>)}
+            </View>
+          </> : <Text style={styles.error}>{error || 'No drivable route was returned.'}</Text>}
+        {!!selectedRoute && <TouchableOpacity style={styles.primaryButton} onPress={openNavigation}>
+          <Text style={styles.primaryButtonText}>Open directions in Google Maps ↗</Text>
+        </TouchableOpacity>}
+      </View>
 
-        {renderRideCards()}
+      <RouteMapPreview routePoints={selectedRoute?.points} routeTitle="Verified road geometry"
+        routeSubtitle={selectedRoute ? `${pickup} → ${drop} · ${selectedRoute.label}` : 'Map appears after the routing provider returns a real route'}
+        startLabel={pickup} endLabel={drop} />
+
+      <ScrollView contentContainerStyle={styles.footer}>
+        <View style={styles.noteCard}>
+          <Text style={styles.noteTitle}>Location accuracy</Text>
+          <Text style={styles.bodyText}>The backend sends your entered destination and the fixed Women’s Christian College address to Google Routes API for address resolution and road routing. If the address cannot be resolved, no route line or estimate is fabricated. Confirm the pin and final directions in Google Maps before travelling.</Text>
+        </View>
+        <View style={styles.noteCard}>
+          <Text style={styles.noteTitle}>Scope</Text>
+          <Text style={styles.bodyText}>This feature plans a route for one person. It does not search for drivers, match passengers, arrange pickups, dispatch vehicles, or share anyone’s live location.</Text>
+        </View>
       </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    padding: 20,
-    paddingTop: 18,
-  },
-  back: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 18,
-  },
-  heading: {
-    fontSize: 25,
-    fontWeight: '800',
-    color: colors.text,
-  },
-  subheading: {
-    color: colors.secondaryText,
-    marginTop: 5,
-  },
-  routeCard: {
-    marginHorizontal: 20,
-    padding: 16,
-    backgroundColor: colors.white,
-    borderRadius: 15,
-  },
-  routeLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.primary,
-    marginBottom: 10,
-  },
-  routeText: {
-    color: colors.text,
-    fontSize: 13,
-    marginVertical: 4,
-  },
-  list: {
-    padding: 20,
-    paddingTop: 15,
-    paddingBottom: 30,
-    flexGrow: 1,
-  },
-  rideCard: {
-    backgroundColor: colors.white,
-    padding: 17,
-    borderRadius: 18,
-    marginBottom: 15,
-  },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  driverBox: {
-    flex: 1,
-    marginRight: 10,
-  },
-  driver: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.text,
-  },
-  rating: {
-    fontSize: 12,
-    color: colors.secondaryText,
-    marginTop: 5,
-  },
-  priceBox: {
-    alignItems: 'flex-end',
-  },
-  price: {
-    fontSize: 21,
-    fontWeight: '900',
-    color: colors.primary,
-  },
-  perPerson: {
-    fontSize: 10,
-    color: colors.secondaryText,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 15,
-  },
-  info: {
-    color: colors.text,
-    fontSize: 13,
-    marginBottom: 9,
-  },
-  seats: {
-    color: colors.success,
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 3,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    padding: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: '800',
-  },
-  notice: {
-    color: colors.warning,
-    fontSize: 11,
-    marginTop: 10,
-  },
-  emptyCard: {
-    backgroundColor: colors.white,
-    padding: 22,
-    borderRadius: 16,
-    alignItems: 'center',
-  },
-  stateCard: {
-    backgroundColor: colors.white,
-    padding: 24,
-    borderRadius: 16,
-    alignItems: 'center',
-  },
-  stateText: {
-    color: colors.secondaryText,
-    textAlign: 'center',
-    marginTop: 12,
-    lineHeight: 20,
-  },
-  warningText: {
-    color: colors.warning,
-    marginBottom: 12,
-  },
-  outlineButton: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 15,
-  },
-  outlineButtonText: {
-    color: colors.primary,
-    fontWeight: '700',
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  emptyText: {
-    color: colors.secondaryText,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 20,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  header: { padding: 20, paddingTop: 18 },
+  back: { color: colors.primary, fontSize: 15, fontWeight: '700', marginBottom: 16 },
+  heading: { fontSize: 25, fontWeight: '800', color: colors.text },
+  subheading: { color: colors.secondaryText, marginTop: 5, fontSize: 12 },
+  routeCard: { marginHorizontal: 20, padding: 15, backgroundColor: colors.white, borderRadius: 15 },
+  routeLabel: { fontSize: 10, fontWeight: '800', color: colors.primary, marginBottom: 8 },
+  routeText: { color: colors.text, fontSize: 12, marginVertical: 4 },
+  roadRouteCard: { marginHorizontal: 20, marginTop: 12, padding: 15, backgroundColor: colors.white, borderRadius: 15 },
+  roadRouteTitle: { color: colors.text, fontSize: 15, fontWeight: '800', marginBottom: 9 },
+  metricRow: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 10 },
+  metric: { flex: 1, paddingRight: 4 },
+  metricValue: { color: colors.primaryDark, fontSize: 14, fontWeight: '800' },
+  metricLabel: { color: colors.secondaryText, fontSize: 9, marginTop: 3 },
+  bodyText: { color: colors.secondaryText, fontSize: 12, lineHeight: 18 },
+  alternatives: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
+  altButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 7, marginRight: 7, marginBottom: 5 },
+  altSelected: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
+  altText: { color: colors.secondaryText, fontSize: 11, fontWeight: '700' },
+  altTextSelected: { color: colors.primaryDark },
+  primaryButton: { backgroundColor: colors.primary, padding: 13, borderRadius: 11, alignItems: 'center', marginTop: 12 },
+  primaryButtonText: { color: colors.white, fontWeight: '800', fontSize: 13 },
+  error: { color: colors.warning, fontSize: 12, lineHeight: 18 },
+  footer: { padding: 20, paddingTop: 14, paddingBottom: 30 },
+  noteCard: { backgroundColor: colors.white, borderRadius: 14, padding: 15, marginBottom: 12 },
+  noteTitle: { color: colors.text, fontSize: 14, fontWeight: '800', marginBottom: 7 },
 });
 
 export default RideResultsScreen;

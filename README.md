@@ -1,113 +1,74 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# ProxiRide
 
-# Getting Started
+React Native application with an Express/Prisma backend.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Current routing capability
 
-## Step 1: Start Metro
+The passenger search flow is an individual route planner using real address input and Google Routes API. Women’s Christian College is the mandatory campus endpoint and defaults to the pickup field:
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+> Women's Christian College, 369X+VCM, 51, College Road, opposite Standard Chartered Bank, Subba Road Avenue, Nungambakkam, Chennai, Tamil Nadu 600006, India
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+Exactly one endpoint must resolve to WCC. The other endpoint is entered by the user; if it is not city-qualified, the backend adds Chennai, Tamil Nadu, India as geocoding context. Google Routes API must resolve both addresses before a route is displayed. No fallback coordinates, route lines, or place records are invented.
 
-```sh
-# Using npm
-npm start
+The backend returns road geometry, distance, estimated road duration, normal duration, and up to two alternatives. The app can open the origin/destination in Google Maps for turn-by-turn navigation. The embedded map uses OpenStreetMap tiles and is a route preview, not live navigation.
 
-# OR using Yarn
-yarn start
-```
+## Free-only API setup
 
-## Step 2: Build and run your app
+1. Get a no-cost Google Maps Demo Key using an eligible personal Google Account: https://developers.google.com/maps/demo-key . It requires no Google Cloud billing account and supports Compute Routes with a limit of 100 requests per day. It is for testing/prototyping, not production. The backend uses `TRAFFIC_UNAWARE` routing so it does not request the paid traffic-aware Pro feature.
+2. Copy `backend/.env.example` to a private `backend/.env` and set `GOOGLE_ROUTES_API_KEY` to the Demo Key. Never commit `.env`, paste keys into chat, or put the key in the mobile bundle.
+3. For persistent test-account/profile data, create a Neon Postgres Free project and set its connection string as `DATABASE_URL` in Render. Neon Free has finite compute, storage, and egress quotas; compute sleeps when idle and suspends when quotas are reached. Keep an independent export of important test data.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+The Maps Demo Key is not a production service. If the provider rejects an address, the daily quota is exhausted, or no drivable route exists, the API returns an error and the app displays no fabricated route.
 
-### Android
+## Local backend
 
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
+Requirements: Node.js 22+, npm, and PostgreSQL.
 
 ```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
+cd backend
+npm ci
+npx prisma generate
+npm run typecheck
+npm test
+npm run build
+npm run dev
 ```
 
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
+Health endpoints: `GET /health` and `GET /health/database`.
+
+## Render free deployment
+
+The root `render.yaml` defines one Render Free Docker web service in Singapore. Connect this GitHub repository to Render and create a Blueprint from the repository; select the Free plan. Set `DATABASE_URL` to the Neon Free Postgres direct (non-pooler) connection string and `GOOGLE_ROUTES_API_KEY` to the Google Maps Demo Key in Render's environment settings. The container runs `prisma migrate deploy` before starting the API. No paid Render service or Render Postgres database is required.
+
+Render Free web services sleep after 15 minutes without inbound traffic and can take about a minute to wake. They have ephemeral local storage and are intended for testing/hobby projects, not production applications. Render Free Postgres expires after 30 days, so this setup deliberately uses an external free database instead. Do not attach a paid plan or add paid add-ons. If free quotas are exhausted, expect service suspension rather than upgrading.
+
+## Container deployment
+
+Build from the repository root:
 
 ```sh
-npx react-native spm update
+docker build -f backend/Dockerfile -t proxiride-api ./backend
+docker run --rm -p 4000:4000 --env-file backend/.env proxiride-api
 ```
 
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
+Set production variables in the hosting provider's secret manager, not in the image. Use managed PostgreSQL with TLS, backups, and a least-privilege database user. Inspect `backend/prisma/migrations` before the first deploy. If reviewed migrations are present, apply them as a release step with `npx prisma migrate deploy`. If there are no migration directories, create and review an initial migration in a staging database first; do not use `prisma db push` as a production migration strategy.
 
-```sh
-npx react-native spm add --deintegrate
-```
+## Deployment configuration
 
-#### Using CocoaPods instead
+- `DATABASE_URL`: PostgreSQL connection string, preferably with TLS.
+- `GOOGLE_ROUTES_API_KEY`: server-only key restricted to Routes API.
+- `NODE_ENV=production` and the hosting provider's `PORT`.
+- `CORS_ORIGINS`: comma-separated exact web origins if a browser client is hosted.
+- `TRUST_PROXY_HOPS`: set only to the known trusted proxy hop count.
 
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
+The Express app uses Helmet, a 32 KB JSON body limit, an explicit CORS allowlist in production, and a small per-process rate limit on route calculation. That rate limit is not shared across replicas; multi-instance deployments should enforce quotas at the API gateway or use shared Redis-backed rate limiting. Configure provider-level request limits, logs, uptime monitoring, and database backups.
 
-```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
-```
+## Mobile API URL
 
-To switch an existing app from Swift Package Manager to CocoaPods, run:
+`src/services/api/config.ts` currently targets the Android emulator in development. A physical device needs the development computer's private LAN IP on the same Wi-Fi; a production app needs the HTTPS backend domain. Replace the production placeholder with the real API URL before making a release build. The root `package-lock.json` is currently stale relative to `package.json`; run `npm install` from the repository root and commit the regenerated lockfile before relying on reproducible mobile CI or release builds.
 
-```sh
-npx react-native spm deinit
-bundle install
-cd ios && bundle exec pod install
-```
+## Scope and release gate
 
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+This branch's routing flow is individual route planning only. It does not implement operational passenger/driver matching, dispatch, booking, pickup coordination, or live location sharing. Other ride and booking modules from earlier work have not been audited or certified for production use. Do not expose them as a live transport service based on this routing work.
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+The branch has not been deployed. This free-only setup is a hobby/test deployment, not a production-grade service: Render free compute sleeps, the Google Maps Demo Key is capped at 100 Compute Routes requests/day and is not for production, and Neon Free has resource quotas. Live traffic-aware routing is not included. The app's operational ride and booking endpoints are deliberately not mounted; only individual route planning and user-account/profile API routes are exposed. Before even a test release, set the Render secrets, apply reviewed Prisma migrations from a controlled release environment, set the actual HTTPS API URL in the mobile app, run backend/mobile checks, and complete a security/privacy review.

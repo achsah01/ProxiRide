@@ -1,9 +1,11 @@
 
 import React from 'react';
 import { Text, StyleSheet } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { RootStackParamList } from '../../../navigation/types';
+import type { RootStackParamList, DriverTabParamList } from '../../../navigation/types';
 import {
   DriverPage,
   DriverButton,
@@ -18,10 +20,7 @@ import {
 import DriverVerificationStatus from '../components/DriverVerificationStatus';
 import colors from '../../../theme/colors';
 
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  'DriverHome'
->;
+type Props = CompositeScreenProps<BottomTabScreenProps<DriverTabParamList, 'Dashboard'>, NativeStackScreenProps<RootStackParamList>>;
 
 const DriverHomeScreen = ({ navigation }: Props) => {
   return (
@@ -64,7 +63,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
 
         <DriverButton
           label="Manage My Rides"
-          onPress={() => navigation.navigate('DriverManageRides')}
+          onPress={() => navigation.navigate('MyRides')}
         />
 
         <DriverButton
@@ -89,7 +88,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
 
         <DriverButton
           label="View Passenger Requests"
-          onPress={() => navigation.navigate('DriverRideRequests')}
+          onPress={() => navigation.navigate('Requests')}
         />
       </DriverCard>
 
@@ -120,7 +119,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
 
   <DriverButton
     label="My Driver Profile"
-    onPress={() => navigation.navigate('DriverProfile')}
+    onPress={() => navigation.navigate('Profile')}
   />
 </DriverCard>
     </DriverPage>

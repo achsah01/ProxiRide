@@ -1,48 +1,38 @@
+export type PassengerTabParamList = {
+  Search: undefined;
+  Notifications: undefined;
+  Profile: undefined;
+};
+
+export type DriverTabParamList = {
+  Dashboard: undefined;
+  MyRides: undefined;
+  Requests: undefined;
+  Profile: undefined;
+};
 
 export type RootStackParamList = {
   Welcome: undefined;
+  Auth: { role: 'passenger' | 'driver' };
+  PassengerTabs: undefined;
+  DriverTabs: undefined;
 
-  Auth: {
-    role: 'passenger' | 'driver';
-  };
-
-  // Passenger routes
-  PassengerHome: undefined;
+  // Existing demo screens retained in the root stack.
   PassengerBookings: undefined;
   PassengerNotifications: undefined;
   PassengerProfile: undefined;
-
-  // Driver routes
-  DriverHome: undefined;
   DriverProfile: undefined;
   DriverRideRequests: undefined;
   DriverManageRides: undefined;
   DriverTripHistory: undefined;
   DriverIncidentReport: undefined;
 
-  // Ride routes
-  RideResults: {
-    pickup: string;
-    drop: string;
-  };
+  RideResults: { pickup: string; drop: string; departureTime?: string };
+  RideDetails: { rideId: string };
+  BookingConfirmation: { rideId: string };
 
-  RideDetails: {
-    rideId: string;
-  };
-
-  BookingConfirmation: {
-    rideId: string;
-  };
-
-  // Driver registration and verification
   DriverRegister: undefined;
-
-  DriverEmailVerification: {
-    email: string;
-  };
-
+  DriverEmailVerification: { email: string };
   DriverVerification: undefined;
-
-  // Offer a ride
   OfferRide: undefined;
 };

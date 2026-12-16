@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, feature/wcc-demo-access]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Validate Prisma schema and baseline migration state
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/proxiride?schema=public
+        run: |
+          npx prisma validate
+          if grep -Eiq '^[[:space:]]*(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|TRUNCATE|GRANT|REVOKE)\\b' prisma/migrations/20261216000000_init/migration.sql; then
+            echo "Expected this duplicate baseline migration to remain a no-op."
+            exit 1
+          fi
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npx prisma generate
+      - name: Type-check
+        working-directory: backend
+        run: npm run typecheck
+      - name: Unit tests
+        working-directory: backend
+        run: npm test
+      - name: Build
+        working-directory: backend
+        run: npm run build
+      - name: Build production Docker image
+        run: docker build -f backend/Dockerfile backend
+
+  mobile-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install mobile dependencies and reconcile the existing lockfile
+        run: npm install --no-audit --no-fund
+      - name: Lint the route-planning files changed in this PR
+        run: npx eslint src/features/passenger/screens/PassengerHomeScreen.tsx src/features/passenger/screens/RideResultsScreen.tsx src/features/passenger/components/DemoMapPreview.tsx src/services/api/demoRoutingApi.ts src/services/api/config.ts

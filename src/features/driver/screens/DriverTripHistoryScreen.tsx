@@ -70,13 +70,13 @@ const DriverTripHistoryScreen = () => {
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
-      void loadHistory();
+      loadHistory().catch(() => undefined);
     }, [loadHistory]),
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
-    void loadHistory();
+    loadHistory().catch(() => undefined);
   };
 
   const formatDeparture = (value: string) => {

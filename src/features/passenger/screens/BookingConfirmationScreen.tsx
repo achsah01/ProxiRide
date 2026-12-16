@@ -6,16 +6,12 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
-  ActivityIndicator,
 } from 'react-native';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 
-import { useRides } from '../../../context/RideContext';
-import { useAuth } from '../../../context/AuthContext';
-import { getUsers } from '../../../services/api/userApi';
-import { createBooking } from '../../../services/api/bookingApi';
+import { getDemoRideById } from '../utils/demoRideMatcher';
 
 import AppHeader from '../../../components/common/AppHeader';
 import colors from '../../../theme/colors';
@@ -32,61 +28,12 @@ const BookingConfirmationScreen = ({
 }: Props) => {
   const { rideId } = route.params;
 
-  const { getRideById, refreshRides } = useRides();
-  const { user } = useAuth();
-
-  const [submitting, setSubmitting] = useState(false);
-  const [bookingCreated, setBookingCreated] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const ride = getRideById(rideId);
+  const ride = getDemoRideById(rideId);
 
-  const handleCreateBooking = async () => {
-    if (!user || user.role !== 'passenger') {
-      setError('Please sign in with a passenger account to continue.');
-      return;
-    }
-
-    if (!ride || ride.status !== 'upcoming' || ride.availableSeats < 1) {
-      setError('This demo ride is no longer available.');
-      return;
-    }
-
-    setSubmitting(true);
-    setError(null);
-
-    try {
-      // Find the matching demo passenger in the backend.
-      const users = await getUsers();
-
-      const passenger = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'PASSENGER',
-      );
-
-      if (!passenger) {
-        throw new Error(
-          'This email was not found in the backend demo users. Sign in using demo.passenger@example.com for this test.',
-        );
-      }
-
-      // Create a pending demo booking for one seat.
-      await createBooking(ride.id, passenger.id, 1);
-
-      setBookingCreated(true);
-
-      // Reload rides so the displayed seat count is updated.
-      await refreshRides();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to create the demo booking. Please try again.',
-      );
-    } finally {
-      setSubmitting(false);
-    }
+  const handleCreateBooking = () => {
+    setError('Booking creation is disabled in this demonstration. No reservation will be made.');
   };
 
   if (!ride) {
@@ -136,17 +83,15 @@ const BookingConfirmationScreen = ({
 
       <View style={styles.successCard}>
         <Text style={styles.successIcon}>
-          {bookingCreated ? '✓' : '○'}
+          {'○'}
         </Text>
 
         <Text style={styles.successTitle}>
-          {bookingCreated ? 'Demo booking created' : 'Ride selected'}
+          {'Ride selected — preview only'}
         </Text>
 
         <Text style={styles.successText}>
-          {bookingCreated
-            ? 'Your pending demo booking has been saved in the development database.'
-            : 'Review the ride details before creating a demo booking.'}
+          {'This is a read-only sample. Booking creation is disabled.'}
         </Text>
       </View>
 
@@ -205,10 +150,9 @@ const BookingConfirmationScreen = ({
       <View style={styles.noticeCard}>
         <Text style={styles.noticeTitle}>Demonstration only</Text>
         <Text style={styles.noticeText}>
-          This creates a test booking in your local development database.
-          It does not arrange a real journey, process payment, issue a
-          boarding PIN, or verify anyone's identity. Do not use this demo
-          to arrange actual travel.
+          Booking creation is disabled. This screen only previews sample
+          ride information; it does not reserve a seat, arrange travel,
+          process payment, issue a boarding PIN, or verify identity.
         </Text>
       </View>
 
@@ -219,22 +163,16 @@ const BookingConfirmationScreen = ({
             : 'This sample ride is currently unavailable.'}
         </Text>
 
-        {!bookingCreated && (
-          <TouchableOpacity
+        <TouchableOpacity
             style={[
               styles.button,
-              (!isAvailable || submitting) && styles.disabledButton,
+              styles.disabledButton,
             ]}
             onPress={handleCreateBooking}
-            disabled={!isAvailable || submitting}
+            disabled={true}
           >
-            {submitting ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Text style={styles.buttonText}>Create Demo Booking</Text>
-            )}
-          </TouchableOpacity>
-        )}
+            <Text style={styles.buttonText}>Booking disabled in demo</Text>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.secondaryButton}

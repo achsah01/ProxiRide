@@ -1,0 +1,3 @@
+-- This migration duplicated objects already created by 20261213072734_init.
+-- Keep it as a no-op so the failed deployment can be safely resolved without
+-- recreating the existing UserRole enum, User table, or public schema.
