@@ -10,7 +10,7 @@ The passenger search flow is an individual route planner using real address inpu
 
 Exactly one endpoint must resolve to WCC. The other endpoint is entered by the user; if it is not city-qualified, the backend adds Chennai, Tamil Nadu, India as geocoding context. Google Routes API must resolve both addresses before a route is displayed. No fallback coordinates, route lines, or place records are invented.
 
-The backend returns road geometry, distance, traffic-aware duration, normal duration, and up to two alternatives. The app can open the origin/destination in Google Maps for turn-by-turn navigation. The embedded map uses OpenStreetMap tiles and is a route preview, not live navigation.
+The backend returns road geometry, distance, estimated road duration, normal duration, and up to two alternatives. The app can open the origin/destination in Google Maps for turn-by-turn navigation. The embedded map uses OpenStreetMap tiles and is a route preview, not live navigation.
 
 ## Free-only API setup
 
