@@ -38,7 +38,7 @@ Health endpoints: `GET /health` and `GET /health/database`.
 
 ## Render free deployment
 
-The root `render.yaml` defines one Render Free Docker web service in Singapore. Connect this GitHub repository to Render and create a Blueprint from the repository; select the Free plan. Set `DATABASE_URL` to the Neon Free Postgres connection string and `GOOGLE_ROUTES_API_KEY` to the Google Maps Demo Key in Render's environment settings. No paid Render service or Render Postgres database is required.
+The root `render.yaml` defines one Render Free Docker web service in Singapore. Connect this GitHub repository to Render and create a Blueprint from the repository; select the Free plan. Set `DATABASE_URL` to the Neon Free Postgres direct (non-pooler) connection string and `GOOGLE_ROUTES_API_KEY` to the Google Maps Demo Key in Render's environment settings. The container runs `prisma migrate deploy` before starting the API. No paid Render service or Render Postgres database is required.
 
 Render Free web services sleep after 15 minutes without inbound traffic and can take about a minute to wake. They have ephemeral local storage and are intended for testing/hobby projects, not production applications. Render Free Postgres expires after 30 days, so this setup deliberately uses an external free database instead. Do not attach a paid plan or add paid add-ons. If free quotas are exhausted, expect service suspension rather than upgrading.
 
