@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
+  TouchableOpacity,
   StyleSheet,
   ScrollView,
   StatusBar,
@@ -18,7 +19,9 @@ import { useAuth } from '../../../context/AuthContext';
 import { getUsers } from '../../../services/api/userApi';
 import {
   getRides,
+  updateRideStatus,
   type ApiRide,
+  type RideLifecycleStatus,
 } from '../../../services/api/rideApi';
 
 const DriverManageRidesScreen = () => {
@@ -28,6 +31,8 @@ const DriverManageRidesScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [driverId, setDriverId] = useState<string | null>(null);
+  const [updatingRideId, setUpdatingRideId] = useState<string | null>(null);
 
   const loadRides = useCallback(async () => {
     if (!user || user.role !== 'driver') {
@@ -55,6 +60,7 @@ const DriverManageRidesScreen = () => {
         );
       }
 
+      setDriverId(driver.id);
       const allRides = await getRides();
 
       const ownRides = allRides.filter(
@@ -83,6 +89,23 @@ const DriverManageRidesScreen = () => {
   const handleRefresh = () => {
     setRefreshing(true);
     void loadRides();
+  };
+
+  const handleRideAction = async (ride: ApiRide, status: RideLifecycleStatus) => {
+    if (!driverId) {
+      setError('Driver account could not be identified. Refresh and try again.');
+      return;
+    }
+    setUpdatingRideId(ride.id);
+    setError(null);
+    try {
+      await updateRideStatus(ride.id, driverId, status);
+      await loadRides();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update this ride.');
+    } finally {
+      setUpdatingRideId(null);
+    }
   };
 
   const formatDeparture = (value: string) => {
@@ -203,6 +226,38 @@ const DriverManageRidesScreen = () => {
                 Demo record belonging to this driver account.
                 Seat availability is calculated by the backend.
               </Text>
+
+              {ride.status === 'UPCOMING' && (
+                <View style={styles.actions}>
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    disabled={updatingRideId !== null}
+                    onPress={() => void handleRideAction(ride, 'IN_PROGRESS')}
+                  >
+                    <Text style={styles.actionButtonText}>
+                      {updatingRideId === ride.id ? 'Updating…' : 'Start Trip'}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.actionButton, styles.cancelAction]}
+                    disabled={updatingRideId !== null}
+                    onPress={() => void handleRideAction(ride, 'CANCELLED')}
+                  >
+                    <Text style={styles.actionButtonText}>Cancel Ride</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+              {ride.status === 'IN_PROGRESS' && (
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.completeAction]}
+                  disabled={updatingRideId !== null}
+                  onPress={() => void handleRideAction(ride, 'COMPLETED')}
+                >
+                  <Text style={styles.actionButtonText}>
+                    {updatingRideId === ride.id ? 'Updating…' : 'Complete Trip'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           ))
         ) : (
@@ -285,6 +340,30 @@ const styles = StyleSheet.create({
   status: {
     fontWeight: '800',
     fontSize: 11,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  actionButton: {
+    flex: 1,
+    backgroundColor: colors.primary,
+    padding: spacing.md,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  cancelAction: {
+    backgroundColor: colors.danger,
+  },
+  completeAction: {
+    marginTop: spacing.md,
+    backgroundColor: colors.success,
+  },
+  actionButtonText: {
+    color: colors.white,
+    fontWeight: '800',
+    fontSize: 12,
   },
   noticeTextSmall: {
     color: colors.warning,
