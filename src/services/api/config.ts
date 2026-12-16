@@ -1,5 +1,6 @@
-// Android emulator uses 10.0.2.2 to reach the backend on the development computer.
-// For a physical Android phone, replace this with the computer's private LAN IPv4
-// address (both devices must be on the same trusted Wi-Fi network).
-// Do not expose the backend or API key to the public internet.
-export const API_BASE_URL = 'http://10.0.2.2:4000';
+// Local Android emulator endpoint. For a physical phone, use the development
+// computer's private LAN IPv4 address. Before a production build, replace this
+// with the HTTPS API domain assigned by your hosting provider.
+export const API_BASE_URL = __DEV__
+  ? 'http://10.0.2.2:4000'
+  : 'https://REPLACE_WITH_PRODUCTION_API_DOMAIN';
