@@ -81,3 +81,57 @@ export async function getRides(): Promise<ApiRide[]> {
 
 
 }
+
+export type RideMatchDetails = {
+  score: number;
+  sharedDistanceMeters: number;
+  passengerRouteDistanceMeters: number;
+  overlapRatio: number;
+  pickupDistanceMeters: number;
+  destinationDistanceMeters: number;
+  driverRouteRemainingMeters: number;
+  sharedSectionStartPassengerMeters: number;
+  sharedSectionEndPassengerMeters: number;
+  sharedSectionStartDriverMeters: number;
+  sharedSectionEndDriverMeters: number;
+};
+
+export type MatchingRide = ApiRide & {
+  driver: {
+    id: string;
+    displayName: string;
+    email: string;
+  };
+  match: RideMatchDetails;
+};
+
+export type PassengerRouteDetails = {
+  pickup: string;
+  drop: string;
+  distanceMeters: number;
+  durationSeconds: number;
+};
+
+type SearchMatchingRidesResponse = {
+  success: boolean;
+  message: string;
+  passengerRoute: PassengerRouteDetails;
+  totalMatches: number;
+  matches: MatchingRide[];
+};
+
+export async function searchMatchingRides(
+  pickup: string,
+  drop: string,
+): Promise<SearchMatchingRidesResponse> {
+  return apiRequest<SearchMatchingRidesResponse>(
+    '/api/rides/search-overlap',
+    {
+      method: 'POST',
+      body: {
+        pickup: pickup.trim(),
+        drop: drop.trim(),
+      },
+    },
+  );
+}

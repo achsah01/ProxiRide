@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -15,7 +16,10 @@ import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
 import { useAuth } from '../../../context/AuthContext';
 import { getUsers } from '../../../services/api/userApi';
-import { getDriverBookings } from '../../../services/api/bookingApi';
+import {
+  getDriverBookings,
+  decideBooking,
+} from '../../../services/api/bookingApi';
 
 import type { DriverBooking } from '../../../services/api/bookingApi';
 
@@ -26,6 +30,7 @@ const DriverRideRequestsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [processingBookingId, setProcessingBookingId] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
     if (!user || user.role !== 'driver') {
@@ -41,15 +46,16 @@ const DriverRideRequestsScreen = () => {
     try {
       const users = await getUsers();
 
-      const driver = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'DRIVER',
-      );
+const driver = users.find(
+  item =>
+    item.email.trim().toLowerCase() ===
+      user.email.trim().toLowerCase() &&
+    item.role === 'DRIVER',
+);
 
       if (!driver) {
         throw new Error(
-          'Driver account not found in the backend demo users. Try demo.driver@example.com.',
+          'Driver account not found in the backend.',
         );
       }
 
@@ -66,7 +72,62 @@ setBookings(driverBookings);
       setRefreshing(false);
     }
   }, [user]);
+  const handleBookingDecision = async (
+    bookingId: string,
+    decision: 'ACCEPT' | 'REJECT',
+  ) => {
+    if (!user || user.role !== 'driver') {
+      Alert.alert('Unable to continue', 'Please sign in with your driver account.');
+      return;
+    }
 
+    setProcessingBookingId(bookingId);
+
+    try {
+      const users = await getUsers();
+
+      const driver = users.find(
+        item =>
+          item.email.trim().toLowerCase() ===
+            user.email.trim().toLowerCase() &&
+          item.role === 'DRIVER',
+      );
+
+      if (!driver) {
+        throw new Error('Driver account not found in the backend.');
+      }
+
+      const response = await decideBooking(
+        bookingId,
+        driver.id,
+        decision,
+      );
+
+      if (!response.success) {
+        throw new Error(
+          response.message || 'Unable to update this booking.',
+        );
+      }
+
+      Alert.alert(
+        decision === 'ACCEPT' ? 'Request accepted' : 'Request rejected',
+        decision === 'ACCEPT'
+          ? 'The booking request has been accepted. Contact the passenger to coordinate travel details.'
+          : 'The booking request has been rejected.',
+      );
+
+      await loadRequests();
+    } catch (err) {
+      Alert.alert(
+        'Action failed',
+        err instanceof Error
+          ? err.message
+          : 'Unable to process this booking request.',
+      );
+    } finally {
+      setProcessingBookingId(null);
+    }
+  };
   useFocusEffect(
     useCallback(() => {
       loadRequests().catch(() => undefined);
@@ -112,18 +173,19 @@ setBookings(driverBookings);
         />
       }
     >
-      <AppHeader
-        title="Passenger requests"
-        subtitle="Review requests for your demo rides"
-      />
+<AppHeader
+  title="Passenger requests"
+  subtitle="Review booking requests for your rides"
+/>
 
-      <View style={styles.notice}>
-        <Text style={styles.noticeTitle}>Demo environment</Text>
-        <Text style={styles.noticeText}>
-          These are test bookings from your local development database.
-          They are not verified real-world travel requests.
-        </Text>
-      </View>
+<View style={styles.notice}>
+  <Text style={styles.noticeTitle}>Booking information</Text>
+  <Text style={styles.noticeText}>
+    Review passenger details and respond to pending booking requests.
+    An accepted request does not replace direct coordination with
+    the passenger about travel arrangements.
+  </Text>
+</View>
 
       {loading ? (
         <View style={styles.center}>
@@ -144,7 +206,7 @@ setBookings(driverBookings);
         <View style={styles.card}>
           <Text style={styles.emptyTitle}>No requests yet</Text>
           <Text style={styles.message}>
-            Passenger demo bookings for your rides will appear here.
+            Booking requests for your rides will appear here.
           </Text>
         </View>
       ) : (
@@ -159,11 +221,11 @@ setBookings(driverBookings);
                   { color: getStatusColor(status) },
                 ]}
               >
-                {status} · DEMO
+                {status}
               </Text>
 
               <Text style={styles.passenger}>
-                {booking.passenger?.displayName ?? 'Demo Passenger'}
+                {booking.passenger?.displayName ?? 'Passenger'}
               </Text>
 
               <Text style={styles.detail}>
@@ -185,23 +247,78 @@ setBookings(driverBookings);
               </Text>
 
               <Text style={styles.detail}>
-                Fare per seat: ₹{booking.ride.farePerSeat}
+                Driver's listed fare per seat: ₹{booking.ride.farePerSeat}
               </Text>
 
               <Text style={styles.bookingId}>
                 Booking ID: {booking.id}
               </Text>
+              {status === 'PENDING' && (
+  <View style={styles.actions}>
+    <TouchableOpacity
+      style={[
+        styles.acceptButton,
+        processingBookingId !== null && styles.disabledButton,
+      ]}
+      disabled={processingBookingId !== null}
+      onPress={() =>
+        Alert.alert(
+          'Accept booking?',
+          'Do you want to accept this passenger booking request?',
+          [
+            { text: 'Go back', style: 'cancel' },
+            {
+              text: 'Accept',
+              onPress: () => {
+                handleBookingDecision(booking.id, 'ACCEPT').catch(
+                  () => undefined,
+                );
+              },
+            },
+          ],
+        )
+      }
+    >
+      <Text style={styles.actionButtonText}>
+        {processingBookingId === booking.id
+          ? 'Processing...'
+          : 'Accept'}
+      </Text>
+    </TouchableOpacity>
+
+    <TouchableOpacity
+      style={[
+        styles.rejectButton,
+        processingBookingId !== null && styles.disabledButton,
+      ]}
+      disabled={processingBookingId !== null}
+      onPress={() =>
+        Alert.alert(
+          'Reject booking?',
+          'Are you sure you want to reject this passenger booking request?',
+          [
+            { text: 'Go back', style: 'cancel' },
+            {
+              text: 'Reject',
+              style: 'destructive',
+              onPress: () => {
+                handleBookingDecision(booking.id, 'REJECT').catch(
+                  () => undefined,
+                );
+              },
+            },
+          ],
+        )
+      }
+    >
+      <Text style={styles.actionButtonText}>Reject</Text>
+    </TouchableOpacity>
+  </View>
+)}
             </View>
           );
         })
       )}
-
-      <View style={styles.notice}>
-        <Text style={styles.noticeTitle}>Actions disabled</Text>
-        <Text style={styles.noticeText}>
-          Accepting or rejecting requests is not available in this demo.
-        </Text>
-      </View>
 
       <Text style={styles.footer}>
         Pull down to refresh the request list.
@@ -290,6 +407,32 @@ const styles = StyleSheet.create({
   error: {
     color: colors.danger,
     lineHeight: 20,
+  },
+    actions: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.lg,
+  },
+  acceptButton: {
+    flex: 1,
+    backgroundColor: colors.success,
+    padding: spacing.md,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  rejectButton: {
+    flex: 1,
+    backgroundColor: colors.danger,
+    padding: spacing.md,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  actionButtonText: {
+    color: colors.white,
+    fontWeight: '800',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
   footer: {
     color: colors.secondaryText,

@@ -5,7 +5,10 @@ import type { RootStackParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
 import RouteMapPreview from '../components/DemoMapPreview';
 import { fetchRoadRoutes, formatDistance, formatDuration, type RoadRoute } from '../../../services/api/demoRoutingApi';
-
+import {
+  searchMatchingRides,
+  type MatchingRide,
+} from '../../../services/api/rideApi';
 type Props = NativeStackScreenProps<RootStackParamList, 'RideResults'>;
 
 const RideResultsScreen = ({ navigation, route }: Props) => {
@@ -14,6 +17,9 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
   const [selectedRouteId, setSelectedRouteId] = useState('1');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+const [matchingRides, setMatchingRides] = useState<MatchingRide[]>([]);
+const [matchingLoading, setMatchingLoading] = useState(true);
+const [matchingError, setMatchingError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -33,7 +39,35 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [pickup, drop]);
+useEffect(() => {
+  let active = true;
 
+  setMatchingLoading(true);
+  setMatchingError('');
+  setMatchingRides([]);
+
+  searchMatchingRides(pickup, drop)
+    .then(result => {
+      if (!active) return;
+      setMatchingRides(result.matches);
+    })
+    .catch(reason => {
+      if (!active) return;
+      setMatchingRides([]);
+      setMatchingError(
+        reason instanceof Error
+          ? reason.message
+          : 'Could not search for matching drivers.',
+      );
+    })
+    .finally(() => {
+      if (active) setMatchingLoading(false);
+    });
+
+  return () => {
+    active = false;
+  };
+}, [pickup, drop]);
   const selectedRoute = routes.find(item => item.id === selectedRouteId) ?? routes[0];
   const openNavigation = async () => {
     const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(pickup)}&destination=${encodeURIComponent(drop)}&travelmode=driving`;
@@ -55,7 +89,55 @@ const RideResultsScreen = ({ navigation, route }: Props) => {
         <Text style={styles.routeText}>● {pickup}</Text>
         <Text style={styles.routeText}>● {drop}</Text>
       </View>
+<View style={styles.matchingCard}>
+  <Text style={styles.matchingTitle}>Drivers travelling your route</Text>
 
+  {matchingLoading ? (
+    <Text style={styles.bodyText}>Searching for matching drivers...</Text>
+  ) : matchingError ? (
+    <Text style={styles.error}>{matchingError}</Text>
+  ) : matchingRides.length === 0 ? (
+    <Text style={styles.bodyText}>
+      No matching drivers found for this route yet.
+    </Text>
+  ) : (
+    matchingRides.map(ride => (
+      <View key={ride.id} style={styles.matchItem}>
+        <Text style={styles.driverName}>
+          {ride.driver.displayName}
+        </Text>
+
+        <Text style={styles.bodyText}>
+          {ride.pickup} → {ride.drop}
+        </Text>
+
+        <Text style={styles.bodyText}>
+          Departure: {new Date(ride.departureTime).toLocaleString()}
+        </Text>
+
+        <Text style={styles.bodyText}>
+          Available seats: {ride.availableSeats}
+        </Text>
+
+        <Text style={styles.fareText}>
+          Driver's listed fare: ₹{ride.farePerSeat} per seat
+        </Text>
+
+        <Text style={styles.matchScore}>
+          Route match: {Math.round(ride.match.score)}%
+        </Text>
+<TouchableOpacity
+  style={styles.primaryButton}
+  onPress={() => navigation.navigate('RideDetails', { ride })}
+>
+  <Text style={styles.primaryButtonText}>
+    View Ride Details
+  </Text>
+</TouchableOpacity>
+      </View>
+    ))
+  )}
+</View>
       <View style={styles.roadRouteCard}>
         <Text style={styles.roadRouteTitle}>Google road route results</Text>
         {loading ? <Text style={styles.bodyText}>Resolving addresses and calculating road routes…</Text> :
@@ -115,6 +197,42 @@ const styles = StyleSheet.create({
   bodyText: { color: colors.secondaryText, fontSize: 12, lineHeight: 18 },
   alternatives: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   altButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 7, marginRight: 7, marginBottom: 5 },
+  matchingCard: {
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 15,
+    backgroundColor: colors.white,
+    borderRadius: 15,
+  },
+  matchingTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 12,
+  },
+  matchItem: {
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  driverName: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '800',
+    marginBottom: 5,
+  },
+  fareText: {
+    color: colors.primaryDark,
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: 5,
+  },
+  matchScore: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 5,
+  },
   altSelected: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
   altText: { color: colors.secondaryText, fontSize: 11, fontWeight: '700' },
   altTextSelected: { color: colors.primaryDark },

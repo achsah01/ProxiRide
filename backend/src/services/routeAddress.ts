@@ -3,11 +3,11 @@ export const WCC_ADDRESS =
 
 export const isWccAddress = (value: string) => {
   const normalized = value.normalize('NFKD').toLowerCase()
-    .replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    .replace(/[â€™']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
   return normalized.includes('womens christian college') ||
     normalized.includes('369x vcm') ||
-    normalized === 'wcc' ||
-    normalized === 'wcc campus';
+    normalized.split(' ').includes('wcc');
 };
 
 export const resolveChennaiAddress = (value: string) => isWccAddress(value)

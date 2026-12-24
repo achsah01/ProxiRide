@@ -73,3 +73,28 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Environment files
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Dependencies and generated files
+node_modules/
+dist/
+build/
+coverage/
+.expo/
+.next/
+.turbo/
+android/.gradle/
+android/.kotlin/
+android/app/.cxx/
+ios/Pods/
+
+# Local backups
+*.backup
+*.before-rebooking-backup

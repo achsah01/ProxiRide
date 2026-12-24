@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -16,7 +17,10 @@ import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
 import { useAuth } from '../../../context/AuthContext';
 import { getUsers } from '../../../services/api/userApi';
-import { getPassengerBookings } from '../../../services/api/bookingApi';
+import {
+  getPassengerBookings,
+  cancelBooking,
+} from '../../../services/api/bookingApi';
 
 import type { PassengerBooking } from '../../../services/api/bookingApi';
 
@@ -27,6 +31,7 @@ const PassengerBookingsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
   const loadBookings = useCallback(async () => {
     if (!user || user.role !== 'passenger') {
       setError('Please sign in with a passenger account.');
@@ -49,7 +54,7 @@ const PassengerBookingsScreen = () => {
 
       if (!passenger) {
         throw new Error(
-          'Passenger account not found in the backend demo users.',
+          'Passenger account not found in the backend.',
         );
       }
 
@@ -60,14 +65,56 @@ setBookings(passengerBookings);
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load your demo bookings.',
+          : 'Unable to load your bookings.',
       );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, [user]);
+  const handleCancelBooking = async (bookingId: string) => {
+    if (!user || user.role !== 'passenger') {
+      Alert.alert('Unable to cancel', 'Please sign in with your passenger account.');
+      return;
+    }
 
+    setCancellingBookingId(bookingId);
+
+    try {
+      const users = await getUsers();
+
+      const passenger = users.find(
+        item =>
+          item.email.trim().toLowerCase() ===
+            user.email.trim().toLowerCase() &&
+          item.role === 'PASSENGER',
+      );
+
+      if (!passenger) {
+        throw new Error('Passenger account not found in the backend.');
+      }
+
+      const response = await cancelBooking(bookingId, passenger.id);
+
+      if (!response.success) {
+        throw new Error(response.message || 'Cancellation was unsuccessful.');
+      }
+
+      Alert.alert(
+        'Booking cancelled',
+        'Your booking has been cancelled and the booking list will be refreshed.',
+      );
+
+      await loadBookings();
+    } catch (err) {
+      Alert.alert(
+        'Cancellation failed',
+        err instanceof Error ? err.message : 'Unable to cancel this booking.',
+      );
+    } finally {
+      setCancellingBookingId(null);
+    }
+  };
   useFocusEffect(
     useCallback(() => {
       loadBookings().catch(() => undefined);
@@ -114,15 +161,15 @@ setBookings(passengerBookings);
     >
       <AppHeader
         title="My bookings"
-        subtitle="Your demo ride activity"
+        subtitle="Your ride activity"
       />
 
       <View style={styles.notice}>
-        <Text style={styles.noticeTitle}>Demo environment</Text>
-        <Text style={styles.noticeText}>
-          These records come from your local development database.
-          They do not represent confirmed real-world travel arrangements.
-        </Text>
+        <Text style={styles.noticeTitle}>Booking Information</Text>
+<Text style={styles.noticeText}>
+  Pending requests are awaiting the driver's response.
+  Confirm your travel details directly before travelling.
+</Text>
       </View>
 
       {loading ? (
@@ -144,7 +191,7 @@ setBookings(passengerBookings);
         <View style={styles.card}>
           <Text style={styles.emptyTitle}>No bookings yet</Text>
           <Text style={styles.message}>
-            Your demo bookings will appear here after you create one.
+            Your booking requests will appear here.
           </Text>
         </View>
       ) : (
@@ -159,7 +206,7 @@ setBookings(passengerBookings);
                   { color: getStatusColor(status) },
                 ]}
               >
-                {status} · DEMO
+                {status}
               </Text>
 
               <Text style={styles.route}>
@@ -177,12 +224,46 @@ setBookings(passengerBookings);
               </Text>
 
               <Text style={styles.detail}>
-                Fare per seat: ₹{booking.ride.farePerSeat}
+                Driver's listed fare per seat: ₹{booking.ride.farePerSeat}
               </Text>
 
               <Text style={styles.bookingId}>
                 Booking ID: {booking.id}
               </Text>
+              {(status === 'PENDING' || status === 'ACCEPTED') && (
+  <TouchableOpacity
+    style={[
+      styles.cancelButton,
+      cancellingBookingId !== null && styles.disabledButton,
+    ]}
+    disabled={cancellingBookingId !== null}
+    onPress={() =>
+      Alert.alert(
+        'Cancel booking?',
+        'Are you sure you want to cancel this booking? The reserved seat will be released if cancellation succeeds.',
+        [
+          {
+            text: 'Keep booking',
+            style: 'cancel',
+          },
+          {
+            text: 'Cancel booking',
+            style: 'destructive',
+            onPress: () => {
+              handleCancelBooking(booking.id).catch(() => undefined);
+            },
+          },
+        ],
+      )
+    }
+  >
+    <Text style={styles.cancelButtonText}>
+      {cancellingBookingId === booking.id
+        ? 'Cancelling...'
+        : 'Cancel Booking'}
+    </Text>
+  </TouchableOpacity>
+)}
             </View>
           );
         })
@@ -275,6 +356,20 @@ const styles = StyleSheet.create({
   buttonText: {
     color: colors.white,
     fontWeight: '800',
+  },
+    cancelButton: {
+    backgroundColor: colors.danger,
+    padding: spacing.md,
+    borderRadius: 10,
+    marginTop: spacing.lg,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: colors.white,
+    fontWeight: '800',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
   footer: {
     color: colors.secondaryText,

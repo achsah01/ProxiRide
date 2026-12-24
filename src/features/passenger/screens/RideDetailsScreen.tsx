@@ -12,8 +12,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 
-import { getDemoRideById } from '../utils/demoRideMatcher';
-import AppHeader from '../../../components/common/AppHeader';
+
 import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
 
@@ -23,34 +22,23 @@ type Props = NativeStackScreenProps<
 >;
 
 const RideDetailsScreen = ({ navigation, route }: Props) => {
-  const { rideId } = route.params;
-  const ride = getDemoRideById(rideId);
+  const { ride } = route.params;
 
-  if (!ride) {
-    return (
-      <View style={styles.container}>
-        <StatusBar barStyle="dark-content" />
-        <AppHeader title="Ride details" subtitle="Ride information" />
+  const departureDate = new Date(ride.departureTime);
 
-        <View style={styles.messageCard}>
-          <Text style={styles.messageTitle}>Ride not found</Text>
-          <Text style={styles.message}>
-            This ride may no longer be available in the demo list.
-          </Text>
+  const formattedDeparture = Number.isNaN(departureDate.getTime())
+    ? ride.departureTime
+    : departureDate.toLocaleString('en-IN', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
 
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.goBack()}
-          >
-            <Text style={styles.buttonText}>Go Back</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
-  const canPreviewBooking =
-    ride.status === 'upcoming' && ride.availableSeats > 0;
+  const canRequestBooking =
+    ride.status === 'UPCOMING' && ride.availableSeats > 0;
 
   return (
     <ScrollView style={styles.container}>
@@ -63,15 +51,15 @@ const RideDetailsScreen = ({ navigation, route }: Props) => {
 
         <Text style={styles.heading}>Ride Details</Text>
         <Text style={styles.subheading}>
-          Review this sample ride before continuing
+          Information from the available ride listing
         </Text>
       </View>
 
       <View style={styles.card}>
         <Text style={styles.label}>DRIVER</Text>
-        <Text style={styles.driver}>{ride.driverName}</Text>
-        <Text style={styles.demoNotice}>
-          Demo driver · Identity not verified
+        <Text style={styles.driver}>{ride.driver.displayName}</Text>
+        <Text style={styles.infoNotice}>
+          Driver information from the ride listing
         </Text>
 
         <View style={styles.divider} />
@@ -84,24 +72,34 @@ const RideDetailsScreen = ({ navigation, route }: Props) => {
         <View style={styles.divider} />
 
         <Text style={styles.label}>DEPARTURE</Text>
-        <Text style={styles.value}>{ride.departureTime}</Text>
+        <Text style={styles.value}>{formattedDeparture}</Text>
 
         <View style={styles.divider} />
 
-        <Text style={styles.label}>AVAILABLE DEMO SEATS</Text>
+        <Text style={styles.label}>AVAILABLE SEATS</Text>
         <Text style={styles.value}>{ride.availableSeats}</Text>
 
         <View style={styles.divider} />
 
-        <Text style={styles.label}>FARE PER SEAT</Text>
+        <Text style={styles.label}>DRIVER'S LISTED FARE PER SEAT</Text>
         <Text style={styles.price}>₹{ride.farePerSeat}</Text>
+        <Text style={styles.infoNotice}>
+          This is the driver's listed fare, not a calculated passenger-specific fare.
+        </Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.label}>ROUTE MATCH</Text>
+        <Text style={styles.value}>
+          {Math.round(ride.match.score)}% match
+        </Text>
       </View>
 
       <View style={styles.noticeCard}>
-        <Text style={styles.noticeTitle}>Demo information</Text>
+        <Text style={styles.noticeTitle}>Booking information</Text>
         <Text style={styles.noticeText}>
-          This ride is sample data. No real driver, vehicle, booking,
-          payment, or seat reservation has been verified or created.
+          These details come from the ride search results. A booking has not
+          yet been requested, and no seat has been reserved.
         </Text>
       </View>
 
@@ -109,20 +107,19 @@ const RideDetailsScreen = ({ navigation, route }: Props) => {
         <TouchableOpacity
           style={[
             styles.button,
-            !canPreviewBooking && styles.disabledButton,
+            !canRequestBooking && styles.disabledButton,
           ]}
-          disabled={!canPreviewBooking}
+          disabled={!canRequestBooking}
           onPress={() =>
-            navigation.navigate('BookingConfirmation', {
-              rideId: ride.id,
-            })
+            navigation.navigate('BookingConfirmation', { ride })
           }
         >
           <Text style={styles.buttonText}>
-            {canPreviewBooking ? 'Continue to Booking Preview' : 'Not Available'}
+            {canRequestBooking ? 'Request This Ride' : 'Ride not available'}
           </Text>
         </TouchableOpacity>
       </View>
+
     </ScrollView>
   );
 };
@@ -168,10 +165,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: spacing.sm,
   },
-  demoNotice: {
-    color: colors.warning,
+  infoNotice: {
+    color: colors.secondaryText,
     fontSize: 12,
     marginTop: spacing.xs,
+    lineHeight: 18,
   },
   divider: {
     height: 1,
@@ -236,22 +234,7 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontWeight: '800',
     fontSize: 14,
-  },
-  messageCard: {
-    margin: spacing.lg,
-    padding: spacing.xl,
-    backgroundColor: colors.white,
-    borderRadius: 16,
-  },
-  messageTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  message: {
-    color: colors.secondaryText,
-    marginTop: spacing.sm,
-    lineHeight: 20,
+    textAlign: 'center',
   },
 });
 

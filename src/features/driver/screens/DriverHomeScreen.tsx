@@ -52,7 +52,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
       {/* Ride management */}
       <DriverCard title="Ride management">
         <Text style={styles.description}>
-          Manage your demo rides and view their current availability.
+          Manage your rides and view their current availability.
         </Text>
 
         <DriverButton
@@ -82,8 +82,7 @@ const DriverHomeScreen = ({ navigation }: Props) => {
       {/* Passenger requests */}
       <DriverCard title="Passenger requests">
         <Text style={styles.description}>
-          View demo booking requests and manage pending passenger
-          decisions.
+          View incoming passenger booking requests and respond to them.
         </Text>
 
         <DriverButton

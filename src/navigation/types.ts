@@ -1,3 +1,5 @@
+import type { MatchingRide } from '../services/api/rideApi';
+
 export type PassengerTabParamList = {
   Search: undefined;
   Notifications: undefined;
@@ -28,8 +30,8 @@ export type RootStackParamList = {
   DriverIncidentReport: undefined;
 
   RideResults: { pickup: string; drop: string; departureTime?: string };
-  RideDetails: { rideId: string };
-  BookingConfirmation: { rideId: string };
+  RideDetails: { ride: MatchingRide };
+  BookingConfirmation: { ride: MatchingRide };
 
   DriverRegister: undefined;
   DriverEmailVerification: { email: string };
