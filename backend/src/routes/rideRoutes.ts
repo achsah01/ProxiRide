@@ -119,7 +119,11 @@ router.post('/', async (req, res) => {
     });
 
     // Do not expose internal seat counts or encoded route geometry.
-const { routePolyline, reservedSeats, ...rideData } = ride;
+const rideData = Object.fromEntries(
+  Object.entries(ride).filter(
+    ([key]) => key !== 'routePolyline' && key !== 'reservedSeats',
+  ),
+);
     res.status(201).json({
       success: true,
       message: 'Ride published successfully.',
@@ -287,8 +291,11 @@ router.post('/search-overlap', async (req, res) => {
         }
 
         // Do not expose the full encoded route geometry or internal seat count.
-const { routePolyline, reservedSeats, ...rideData } = ride;
-        matches.push({
+const rideData = Object.fromEntries(
+  Object.entries(ride).filter(
+    ([key]) => key !== 'routePolyline' && key !== 'reservedSeats',
+  ),
+);        matches.push({
           ...rideData,
           availableSeats: ride.totalSeats - ride.reservedSeats,
           match: {
@@ -554,7 +561,11 @@ router.get('/', async (_req, res) => {
     const availableRides = rides
       .filter(ride => ride.totalSeats > ride.reservedSeats)
       .map(ride => {
-const { routePolyline, reservedSeats, ...rideData } = ride;
+const rideData = Object.fromEntries(
+  Object.entries(ride).filter(
+    ([key]) => key !== 'routePolyline' && key !== 'reservedSeats',
+  ),
+);
         return {
           ...rideData,
           availableSeats: ride.totalSeats - ride.reservedSeats,

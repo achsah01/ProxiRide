@@ -258,3 +258,71 @@ it('rejects a destination that is behind the driver pickup', () => {
 });
 
 });
+it('counts only the longest continuous section when overlaps are disconnected', () => {
+  const passengerRoute = [
+    { lat: 13.0, lng: 80.0 },
+    { lat: 13.0, lng: 80.04 },
+  ];
+
+  const driverRoute = [
+    { lat: 13.0, lng: 80.0 },
+    { lat: 13.0, lng: 80.01 },
+
+    // Detour away from the passenger route.
+    { lat: 13.01, lng: 80.015 },
+    { lat: 13.0, lng: 80.02 },
+
+    // A second disconnected shared section.
+    { lat: 13.0, lng: 80.03 },
+  ];
+
+  const result = calculateRouteOverlap(
+    passengerRoute,
+    driverRoute,
+  );
+
+  // Each continuous shared section is approximately 1.1 km.
+  // The two sections must not be combined into approximately 2.2 km.
+  assert.ok(
+    result.sharedDistanceMeters >= 900 &&
+    result.sharedDistanceMeters <= 1500,
+    `Expected one continuous section, received ${result.sharedDistanceMeters} metres`,
+  );
+
+  assert.ok(
+    result.overlapRatio < 0.4,
+    `Expected a low overlap ratio, received ${result.overlapRatio}`,
+  );
+});
+
+it('accepts a destination that occurs again after the driver pickup on a looping route', () => {
+  const destination = { lat: 13.0, lng: 80.04 };
+  const pickup = { lat: 13.0, lng: 80.0 };
+
+  const driverRoute = [
+    destination, // First occurrence: before pickup
+    pickup,
+    { lat: 13.0, lng: 80.02 },
+    destination, // Second occurrence: after pickup
+    { lat: 13.0, lng: 80.06 },
+  ];
+
+  const passengerRoute = [
+    pickup,
+    { lat: 13.0, lng: 80.02 },
+    destination,
+  ];
+
+  const result = evaluateCompleteRouteMatch(
+    pickup,
+    destination,
+    passengerRoute,
+    driverRoute[0],
+    driverRoute,
+  );
+
+  assert.ok(
+    result,
+    'Expected the later destination occurrence to qualify',
+  );
+});

@@ -521,13 +521,15 @@ export const calculateRouteOverlap = (
   // Include the final section if the route ends while still matched.
   finishCurrentSection();
 
-  const overlapRatio = Math.min(
-    1,
-    sharedDistanceMeters / passengerRouteDistanceMeters,
-  );
+const continuousSharedDistanceMeters = bestSectionDistanceMeters;
+
+const overlapRatio = Math.min(
+  1,
+  continuousSharedDistanceMeters / passengerRouteDistanceMeters,
+);
 
   return {
-    sharedDistanceMeters: Math.round(sharedDistanceMeters),
+    sharedDistanceMeters: Math.round(continuousSharedDistanceMeters),
     passengerRouteDistanceMeters:
       Math.round(passengerRouteDistanceMeters),
     overlapRatio: Number(overlapRatio.toFixed(3)),

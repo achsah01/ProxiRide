@@ -75,8 +75,13 @@ useEffect(() => {
     catch { setError('Could not open Google Maps on this device.'); }
   };
 
-  return (
+return (
     <View style={styles.container}>
+      <ScrollView
+        style={styles.screenScroll}
+        contentContainerStyle={styles.screenContent}
+        showsVerticalScrollIndicator={true}
+      >
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
@@ -165,7 +170,7 @@ useEffect(() => {
         routeSubtitle={selectedRoute ? `${pickup} → ${drop} · ${selectedRoute.label}` : 'Map appears after the routing provider returns a real route'}
         startLabel={pickup} endLabel={drop} />
 
-      <ScrollView contentContainerStyle={styles.footer}>
+      <View style={styles.footer}>
         <View style={styles.noteCard}>
           <Text style={styles.noteTitle}>Location accuracy</Text>
           <Text style={styles.bodyText}>The backend sends your entered destination and the fixed Women’s Christian College address to Google Routes API for address resolution and road routing. If the address cannot be resolved, no route line or estimate is fabricated. Confirm the pin and final directions in Google Maps before travelling.</Text>
@@ -174,7 +179,8 @@ useEffect(() => {
           <Text style={styles.noteTitle}>Scope</Text>
           <Text style={styles.bodyText}>This feature plans a route for one person. It does not search for drivers, match passengers, arrange pickups, dispatch vehicles, or share anyone’s live location.</Text>
         </View>
-      </ScrollView>
+      </View>
+ </ScrollView>
     </View>
   );
 };
@@ -227,6 +233,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: 5,
   },
+screenScroll: {
+  flex: 1,
+},
+screenContent: {
+  paddingBottom: 30,
+},
   matchScore: {
     color: colors.primary,
     fontSize: 12,

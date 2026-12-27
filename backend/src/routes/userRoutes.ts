@@ -3,6 +3,33 @@ import prisma from '../config/prisma';
 
 const router = Router();
 const WCC_EMAIL_DOMAIN = '@wcc.edu.in';
+// Demo-only user listing for driver login.
+// Never expose this endpoint in a production application.
+router.get('/', async (_req, res) => {
+  try {
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      users,
+    });
+  } catch (error) {
+    console.error('Fetching demo users failed:', error);
+
+    res.status(500).json({
+      success: false,
+      message: 'Could not retrieve demo users.',
+    });
+  }
+});
 
 // Demo profile creation only. This does not authenticate a password or
 // verify ownership of the email address.

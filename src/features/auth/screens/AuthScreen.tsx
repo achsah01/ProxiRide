@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import {
   Alert,
@@ -7,13 +8,18 @@ import {
   Pressable,
 } from 'react-native';
 
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../../navigation/types';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../../navigation/types';
 
 import { useAuth } from '../../../context/AuthContext';
 import AppButton from '../../../components/common/AppButton';
 import AppInput from '../../../components/common/AppInput';
 import AppHeader from '../../../components/common/AppHeader';
+
+import {
+  createDemoUser,
+  getUsers,
+} from '../../../services/api/userApi';
 
 import colors from '../../../theme/colors';
 
@@ -26,12 +32,15 @@ const AuthScreen = ({ route, navigation }: Props) => {
   const { signIn } = useAuth();
 
   const [isLogin, setIsLogin] = useState(true);
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const roleTitle = role === 'passenger' ? 'Passenger' : 'Driver';
+  const apiRole = role === 'passenger' ? 'PASSENGER' : 'DRIVER';
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!normalizedEmail || !password.trim()) {
@@ -60,29 +69,73 @@ const AuthScreen = ({ route, navigation }: Props) => {
       return;
     }
 
-    if (role !== 'passenger') {
-      Alert.alert('Unavailable', 'This version supports individual route planning only.');
+    if (!isLogin && !displayName.trim()) {
+      Alert.alert('Missing name', 'Enter your full name.');
       return;
     }
 
-    // Demo only: credentials are not checked or stored.
-    signIn(normalizedEmail, role);
-    navigation.replace('PassengerTabs');
+    setLoading(true);
+
+    try {
+      if (isLogin) {
+        const users = await getUsers();
+
+        const existingUser = users.find(
+          item =>
+            item.email.toLowerCase() === normalizedEmail &&
+            item.role === apiRole,
+        );
+
+        if (!existingUser) {
+          Alert.alert(
+            `${roleTitle} account not found`,
+            `Please register this email as a ${roleTitle.toLowerCase()} first.`,
+          );
+          return;
+        }
+      } else {
+        await createDemoUser(
+          normalizedEmail,
+          displayName.trim(),
+          apiRole,
+        );
+      }
+
+      signIn(normalizedEmail, role);
+      navigation.replace(
+        role === 'driver' ? 'DriverTabs' : 'PassengerTabs',
+      );
+    } catch (error) {
+      Alert.alert(
+        isLogin ? 'Login failed' : 'Registration failed',
+        error instanceof Error
+          ? error.message
+          : 'Could not connect to the server. Please try again.',
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <View style={styles.container}>
       <AppHeader
         title={`${roleTitle} ${isLogin ? 'Login' : 'Registration'}`}
-        subtitle={
-          role === 'passenger'
-            ? 'Access your passenger account.'
-            : 'Access your driver account.'
-        }
+        subtitle={`Access your ${roleTitle.toLowerCase()} account.`}
         onBack={() => navigation.goBack()}
       />
 
       <View style={styles.form}>
+        {!isLogin && (
+          <AppInput
+            label="Full name"
+            value={displayName}
+            onChangeText={setDisplayName}
+            placeholder="Enter your name"
+            autoCapitalize="words"
+          />
+        )}
+
         <AppInput
           label="WCC email address"
           value={email}
@@ -103,13 +156,21 @@ const AuthScreen = ({ route, navigation }: Props) => {
         />
 
         <AppButton
-          title={isLogin ? 'Login' : 'Create account'}
+          title={
+            loading
+              ? 'Please wait...'
+              : isLogin
+                ? 'Login'
+                : 'Create account'
+          }
           onPress={handleSubmit}
+          disabled={loading}
         />
 
         <Pressable
           style={styles.toggle}
           onPress={() => setIsLogin(!isLogin)}
+          disabled={loading}
         >
           <Text style={styles.toggleText}>
             {isLogin
@@ -119,9 +180,10 @@ const AuthScreen = ({ route, navigation }: Props) => {
         </Pressable>
 
         <Text style={styles.demoNote}>
-          WCC domain filter for demonstration only. This app does not verify
-          mailbox ownership or authenticate passwords. Do not use real
-          credentials in this demo.
+          Development demo only. Passwords are not verified or stored.
+          Registration creates a database profile but does not verify
+          identity or email ownership. Do not use real credentials or
+          arrange real journeys through this version.
         </Text>
       </View>
     </View>

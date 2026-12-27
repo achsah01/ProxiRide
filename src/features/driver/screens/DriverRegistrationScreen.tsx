@@ -51,7 +51,7 @@ const DriverRegistrationScreen = ({ navigation }: Props) => {
     setSubmitting(true);
 
     try {
-      await createDemoUser(cleanEmail, cleanName);
+      await createDemoUser(cleanEmail, cleanName, 'DRIVER');
 
       Alert.alert(
         'Demo account created',

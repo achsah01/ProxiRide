@@ -2,6 +2,7 @@ import type { MatchingRide } from '../services/api/rideApi';
 
 export type PassengerTabParamList = {
   Search: undefined;
+  MyRides: undefined;
   Notifications: undefined;
   Profile: undefined;
 };

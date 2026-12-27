@@ -25,17 +25,18 @@ export async function getUsers(): Promise<ApiUser[]> {
   return response.users;
 }
 
-// Create a demo driver account
+// Create a demo account for either role
 export async function createDemoUser(
   email: string,
   displayName: string,
+  role: 'PASSENGER' | 'DRIVER',
 ): Promise<CreateUserResponse> {
   return apiRequest<CreateUserResponse>('/api/users', {
     method: 'POST',
     body: {
       email: email.trim().toLowerCase(),
       displayName: displayName.trim(),
-      role: 'DRIVER',
+      role,
     },
   });
 }
