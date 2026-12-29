@@ -9,6 +9,8 @@ import React, {
 export type UserRole = 'passenger' | 'driver';
 
 export type AuthUser = {
+  id: string;
+  name: string;
   email: string;
   role: UserRole;
 };
@@ -16,7 +18,7 @@ export type AuthUser = {
 type AuthContextType = {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  signIn: (email: string, role: UserRole) => void;
+  signIn: (account: AuthUser) => void;
   signOut: () => void;
 };
 
@@ -25,11 +27,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
 
-  const signIn = (email: string, role: UserRole) => {
-    setUser({
-      email: email.trim().toLowerCase(),
-      role,
-    });
+  const signIn = (account: AuthUser) => {
+    setUser({ ...account, email: account.email.trim().toLowerCase() });
   };
 
   const signOut = () => {

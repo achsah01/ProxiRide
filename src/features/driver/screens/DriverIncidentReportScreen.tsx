@@ -10,6 +10,7 @@ import {
   Pressable,
 } from 'react-native';
 
+import { useNavigation } from '@react-navigation/native';
 import AppHeader from '../../../components/common/AppHeader';
 import AppButton from '../../../components/common/AppButton';
 import colors from '../../../theme/colors';
@@ -24,6 +25,7 @@ const categories = [
 ];
 
 const DriverIncidentReportScreen = () => {
+  const navigation = useNavigation();
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
   const [rideId, setRideId] = useState('');
@@ -64,6 +66,7 @@ const DriverIncidentReportScreen = () => {
       <AppHeader
         title="Incident Report"
         subtitle="Demo reporting form"
+        onBack={() => navigation.goBack()}
       />
 
       <ScrollView contentContainerStyle={styles.content}>

@@ -1,316 +1,54 @@
+import React, { useCallback } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  StatusBar,
-  ActivityIndicator,
-  RefreshControl,
-} from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-
-import AppHeader from '../../../components/common/AppHeader';
-import colors from '../../../theme/colors';
-import spacing from '../../../theme/spacing';
+import type { RootStackParamList } from '../../../navigation/types';
 import { useAuth } from '../../../context/AuthContext';
-import { getUsers } from '../../../services/api/userApi';
-import {
-  getDriverRideHistory,
-  type DriverRideHistoryItem,
-} from '../../../services/api/rideApi';
+import { useLive } from '../../../hooks/useLive';
+import { getDriverRideHistory } from '../../../services/api/rideApi';
+import SmallButton from '../../../components/trip/SmallButton';
+import { formatWhen, km, shortAddress } from '../../../utils/trip';
+import ui from '../../../theme/ui';
 
-const DriverTripHistoryScreen = () => {
+type Props = NativeStackScreenProps<RootStackParamList, 'DriverTripHistory'>;
+
+const DriverTripHistoryScreen = ({ navigation }: Props) => {
   const { user } = useAuth();
-
-  const [rides, setRides] = useState<DriverRideHistoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadHistory = useCallback(async () => {
-    if (!user || user.role !== 'driver') {
-      setError('Please sign in with a driver account.');
-      setRides([]);
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    setError(null);
-
-    try {
-      const users = await getUsers();
-
-      const driver = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'DRIVER',
-      );
-
-      if (!driver) {
-        throw new Error('Driver account not found.');
-      }
-
-      const history = await getDriverRideHistory(driver.id);
-      setRides(history);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load trip history.',
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [user]);
-
-  useFocusEffect(
-    useCallback(() => {
-      setLoading(true);
-      loadHistory().catch(() => undefined);
-    }, [loadHistory]),
+  const userId = user?.id ?? '';
+  const { data, error, refreshing, pull } = useLive(
+    useCallback(() => getDriverRideHistory(userId), [userId]),
+    30000,
   );
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-    loadHistory().catch(() => undefined);
-  };
-
-  const formatDeparture = (value: string) => {
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
-
-    return date.toLocaleString();
-  };
-
-  const getStatusColor = (status: string) => {
-    return status === 'COMPLETED'
-      ? colors.success
-      : colors.danger;
-  };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+    <ScrollView
+      style={ui.screen}
+      contentContainerStyle={ui.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} />}
+    >
+      <SmallButton title="← Back" tone="outline" onPress={() => navigation.goBack()} />
+      <Text style={[ui.heading, ui.section]}>Trip history</Text>
+      {error && <Text style={ui.error}>{error}</Text>}
+      {data?.length === 0 && <Text style={ui.empty}>No past rides yet.</Text>}
 
-      <AppHeader
-        title="Trip History"
-        subtitle="Your previous demonstration rides"
-      />
-
-      <ScrollView
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-          />
-        }
-      >
-        <View style={styles.notice}>
-          <Text style={styles.noticeTitle}>Demo history</Text>
-          <Text style={styles.noticeText}>
-            These records come from your local development database.
-            They are not proof of real journeys or completed trips.
+      {data?.map(ride => (
+        <View key={ride.id} style={ui.card}>
+          <Text style={ui.badge}>{ride.status}</Text>
+          <Text style={ui.title}>
+            {shortAddress(ride.pickup)} → {shortAddress(ride.drop)}
           </Text>
+          <Text style={ui.text}>{formatWhen(ride.departureTime)}</Text>
+          {ride.passengers.map(p => (
+            <Text key={p.id} style={ui.text}>
+              {p.name} · {shortAddress(p.dropoff ?? ride.drop)}
+              {p.distanceMeters ? ` · ${km(p.distanceMeters)}` : ''} · ₹{p.fare ?? 0}
+            </Text>
+          ))}
+          {ride.status === 'COMPLETED' && <Text style={ui.fare}>Total ₹{ride.totalFare}</Text>}
         </View>
-
-        {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator
-              size="large"
-              color={colors.primary}
-            />
-            <Text style={styles.emptyText}>
-              Loading trip history...
-            </Text>
-          </View>
-        ) : error ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.error}>{error}</Text>
-            <Text style={styles.retry} onPress={handleRefresh}>
-              Tap here to retry
-            </Text>
-          </View>
-        ) : rides.length > 0 ? (
-          rides.map(ride => (
-            <View key={ride.id} style={styles.card}>
-              <Text style={styles.rideId}>
-                {ride.id} · DEMO
-              </Text>
-
-              <Text style={styles.route}>
-                {ride.pickup} → {ride.drop}
-              </Text>
-
-              <Text style={styles.detail}>
-                Departure: {formatDeparture(ride.departureTime)}
-              </Text>
-
-              <Text style={styles.detail}>
-                Fare per seat: ₹{ride.farePerSeat}
-              </Text>
-
-              <Text style={styles.detail}>
-                Total seats: {ride.totalSeats}
-              </Text>
-
-              <Text style={styles.detail}>
-                Booking records: {ride.bookingCount}
-              </Text>
-
-              <View
-                style={[
-                  styles.statusBox,
-                  { borderColor: getStatusColor(ride.status) },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.status,
-                    { color: getStatusColor(ride.status) },
-                  ]}
-                >
-                  {ride.status}
-                </Text>
-              </View>
-
-              <Text style={styles.smallNotice}>
-                Historical demo record. No real journey is represented.
-              </Text>
-            </View>
-          ))
-        ) : (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>
-              No trip history yet
-            </Text>
-            <Text style={styles.emptyText}>
-              Completed and cancelled demo rides will appear here
-              when such records exist in the database.
-            </Text>
-          </View>
-        )}
-
-        <Text style={styles.footer}>
-          Pull down to refresh your history.
-        </Text>
-      </ScrollView>
-    </View>
+      ))}
+    </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  list: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  notice: {
-    backgroundColor: colors.white,
-    padding: spacing.lg,
-    borderRadius: 14,
-    marginBottom: spacing.md,
-  },
-  noticeTitle: {
-    color: colors.warning,
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: spacing.xs,
-  },
-  noticeText: {
-    color: colors.secondaryText,
-    fontSize: 12,
-    lineHeight: 19,
-  },
-  card: {
-    backgroundColor: colors.white,
-    padding: spacing.lg,
-    borderRadius: 16,
-    marginBottom: spacing.md,
-  },
-  rideId: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  route: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  detail: {
-    color: colors.secondaryText,
-    fontSize: 13,
-    marginTop: spacing.sm,
-  },
-  statusBox: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 8,
-    marginTop: spacing.md,
-  },
-  status: {
-    fontWeight: '800',
-    fontSize: 11,
-  },
-  smallNotice: {
-    color: colors.warning,
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: spacing.md,
-  },
-  center: {
-    alignItems: 'center',
-    padding: spacing.xxxl,
-  },
-  emptyCard: {
-    backgroundColor: colors.white,
-    padding: spacing.xl,
-    borderRadius: 16,
-    alignItems: 'center',
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  emptyText: {
-    color: colors.secondaryText,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-    lineHeight: 20,
-  },
-  error: {
-    color: colors.danger,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  retry: {
-    color: colors.primary,
-    fontWeight: '700',
-    marginTop: spacing.md,
-  },
-  footer: {
-    color: colors.secondaryText,
-    marginTop: spacing.md,
-    fontSize: 12,
-    textAlign: 'center',
-  },
-});
 
 export default DriverTripHistoryScreen;

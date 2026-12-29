@@ -1,334 +1,222 @@
-
 import React, { useCallback, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  StatusBar,
-  ActivityIndicator,
+  Alert,
   RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import AppHeader from '../../../components/common/AppHeader';
-import colors from '../../../theme/colors';
-import spacing from '../../../theme/spacing';
+import type { RootStackParamList } from '../../../navigation/types';
 import { useAuth } from '../../../context/AuthContext';
-import { getUsers } from '../../../services/api/userApi';
+import { useLive } from '../../../hooks/useLive';
+import { cancelRide, getActiveRides } from '../../../services/api/rideApi';
 import {
-  getRides,
-  type ApiRide,
-} from '../../../services/api/rideApi';
+  cancelBooking,
+  endTrip,
+  startTrip,
+  type DriverBooking,
+} from '../../../services/api/bookingApi';
+import SmallButton from '../../../components/trip/SmallButton';
+import CancelControl from '../../../components/trip/CancelControl';
+import {
+  callPhone,
+  formatWhen,
+  navigateTo,
+  shortAddress,
+  showError,
+} from '../../../utils/trip';
+import colors from '../../../theme/colors';
+import ui from '../../../theme/ui';
 
-const DriverManageRidesScreen = () => {
-  const { user } = useAuth();
+const RiderCard = ({
+  rider,
+  canStart,
+  driverId,
+  reload,
+}: {
+  rider: DriverBooking;
+  canStart: boolean;
+  driverId: string;
+  reload: () => Promise<void>;
+}) => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [otp, setOtp] = useState('');
+  const [busy, setBusy] = useState(false);
+  const fare = rider.passengerFare ?? 0;
+  const dropName = shortAddress(rider.approvedDropoff ?? rider.requestedDrop ?? '');
 
-  const [rides, setRides] = useState<ApiRide[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadRides = useCallback(async () => {
-    if (!user || user.role !== 'driver') {
-      setError('Please sign in with a driver account.');
-      setRides([]);
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    setError(null);
-
+  const run = async (action: () => Promise<unknown>, title: string) => {
+    setBusy(true);
     try {
-      const users = await getUsers();
-
-      const driver = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'DRIVER',
-      );
-
-      if (!driver) {
-        throw new Error(
-          'Driver account not found. Try demo.driver@example.com.',
-        );
-      }
-
-      const allRides = await getRides();
-
-      const ownRides = allRides.filter(
-        ride => ride.driverId === driver.id,
-      );
-
-      setRides(ownRides);
+      await action();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load your rides. Please try again.',
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      showError(title)(err);
     }
-  }, [user]);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadRides().catch(() => undefined);
-    }, [loadRides]),
-  );
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-    loadRides().catch(() => undefined);
-  };
-
-  const formatDeparture = (value: string) => {
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
-
-    return date.toLocaleString();
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status.toUpperCase()) {
-      case 'UPCOMING':
-        return colors.success;
-      case 'IN_PROGRESS':
-        return colors.warning;
-      case 'COMPLETED':
-        return colors.secondaryText;
-      case 'CANCELLED':
-        return colors.danger;
-      default:
-        return colors.primary;
-    }
+    setOtp('');
+    await reload();
+    setBusy(false);
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+    <View style={styles.rider}>
+      <Text style={ui.badge}>
+        {rider.status === 'ACCEPTED' ? 'WAITING FOR OTP' : rider.status === 'IN_PROGRESS' ? 'ON BOARD' : 'DROPPED OFF'}
+      </Text>
+      <Text style={ui.title}>{rider.passenger.displayName} · ₹{fare}</Text>
+      <Text style={ui.text}>
+        {shortAddress(rider.passengerPickup ?? '')} → {dropName}
+      </Text>
 
-      <AppHeader
-        title="Manage Rides"
-        subtitle="Your upcoming demonstration rides"
-      />
-
-      <ScrollView
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-          />
-        }
-      >
-        <View style={styles.notice}>
-          <Text style={styles.noticeTitle}>Demo environment</Text>
-          <Text style={styles.noticeText}>
-            These records are loaded from your local development
-            database. They are not verified real-world rides.
-          </Text>
-        </View>
-
-        {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator
-              size="large"
-              color={colors.primary}
+      {rider.status === 'ACCEPTED' && (
+        <>
+          <View style={ui.row}>
+            <TextInput
+              style={[ui.input, ui.flex]}
+              value={otp}
+              onChangeText={value => setOtp(value.replace(/\D/g, ''))}
+              keyboardType="number-pad"
+              maxLength={4}
+              placeholder="4-digit OTP"
+              placeholderTextColor={colors.secondaryText}
             />
-            <Text style={styles.emptyText}>Loading your rides...</Text>
+            <SmallButton
+              title="Verify & start"
+              disabled={busy || !canStart || otp.length !== 4}
+              onPress={() => run(() => startTrip(rider.id, driverId, otp), 'Not started')}
+            />
           </View>
-        ) : error ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.error}>{error}</Text>
-            <Text
-              style={styles.retry}
-              onPress={handleRefresh}
-            >
-              Tap here to retry
-            </Text>
-          </View>
-        ) : rides.length > 0 ? (
-          rides.map(ride => (
-            <View key={ride.id} style={styles.card}>
-              <Text style={styles.rideId}>
-                {ride.id} · DEMO
-              </Text>
+          {!canStart && <Text style={ui.text}>OTP entry opens 30 minutes before departure.</Text>}
+        </>
+      )}
 
-              <Text style={styles.route}>
-                {ride.pickup} → {ride.drop}
-              </Text>
+      {rider.status === 'IN_PROGRESS' && (
+        <View style={ui.row}>
+          <SmallButton
+            title="Navigate to drop-off"
+            tone="outline"
+            onPress={() => navigateTo(dropName, rider.proposedDropoffLat, rider.proposedDropoffLng)}
+          />
+          <SmallButton
+            title="End ride"
+            disabled={busy}
+            onPress={() =>
+              Alert.alert('End ride?', `Drop off ${rider.passenger.displayName} and collect ₹${fare}.`, [
+                { text: 'Not yet', style: 'cancel' },
+                { text: 'End ride', onPress: () => run(() => endTrip(rider.id, driverId), 'Not ended') },
+              ])
+            }
+          />
+        </View>
+      )}
 
-              <Text style={styles.detail}>
-                Departure: {formatDeparture(ride.departureTime)}
-              </Text>
+      {rider.status === 'COMPLETED' && <Text style={ui.text}>Collect ₹{fare}</Text>}
 
-              <Text style={styles.detail}>
-                Fare per seat: ₹{ride.farePerSeat}
-              </Text>
+      {rider.chatOpen && (
+        <View style={ui.row}>
+          {rider.passengerPhone && (
+            <SmallButton title="Call" tone="outline" onPress={() => callPhone(rider.passengerPhone!)} />
+          )}
+          <SmallButton
+            title="Chat"
+            tone="outline"
+            onPress={() =>
+              navigation.navigate('TripChat', { bookingId: rider.id, title: rider.passenger.displayName })
+            }
+          />
+        </View>
+      )}
 
-              <Text style={styles.detail}>
-                Total seats: {ride.totalSeats}
-              </Text>
-
-              <Text style={styles.detail}>
-                Available seats: {ride.availableSeats}
-              </Text>
-
-              <View
-                style={[
-                  styles.statusBox,
-                  {
-                    borderColor: getStatusColor(ride.status),
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.status,
-                    { color: getStatusColor(ride.status) },
-                  ]}
-                >
-                  {ride.status.toUpperCase()}
-                </Text>
-              </View>
-
-              <Text style={styles.noticeTextSmall}>
-                Demo record belonging to this driver account.
-                Seat availability is calculated by the backend.
-              </Text>
-            </View>
-          ))
-        ) : (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>
-              No upcoming rides
-            </Text>
-            <Text style={styles.emptyText}>
-              Rides created by this driver will appear here.
-            </Text>
-          </View>
-        )}
-
-        <Text style={styles.footer}>
-          Pull down to refresh your ride list.
-        </Text>
-      </ScrollView>
+      {rider.status === 'ACCEPTED' && (
+        <CancelControl
+          label="Cancel booking / no-show"
+          onCancel={reason => run(() => cancelBooking(rider.id, driverId, reason), 'Not cancelled')}
+        />
+      )}
     </View>
   );
 };
 
+const DriverManageRidesScreen = () => {
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { data, error, loading, refreshing, pull, reload } = useLive(
+    useCallback(() => getActiveRides(userId), [userId]),
+  );
+
+  return (
+    <ScrollView
+      style={ui.screen}
+      contentContainerStyle={ui.content}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} />}
+    >
+      <Text style={ui.heading}>My rides</Text>
+      {error && <Text style={ui.error}>{error}</Text>}
+      {loading && <Text style={ui.empty}>Loading...</Text>}
+      {data?.length === 0 && <Text style={ui.empty}>No upcoming or running rides.</Text>}
+
+      {data?.map(ride => (
+        <View key={ride.id} style={ui.card}>
+          <Text style={ui.badge}>
+            {ride.status === 'IN_PROGRESS' ? 'IN PROGRESS' : 'UPCOMING'}
+          </Text>
+          <Text style={ui.title}>
+            {shortAddress(ride.pickup)} → {shortAddress(ride.drop)}
+          </Text>
+          <Text style={ui.text}>
+            {formatWhen(ride.departureTime)} · ₹{ride.farePerSeat} full route ·{' '}
+            {ride.availableSeats}/{ride.totalSeats} seats free
+          </Text>
+
+          {ride.pendingCount > 0 && (
+            <View style={ui.row}>
+              <SmallButton
+                title={`${ride.pendingCount} new request(s)`}
+                onPress={() => navigation.navigate('DriverTabs', { screen: 'Requests' })}
+              />
+            </View>
+          )}
+
+          {ride.passengers.map(rider => (
+            <RiderCard
+              key={rider.id}
+              rider={rider}
+              canStart={ride.canStart}
+              driverId={userId}
+              reload={reload}
+            />
+          ))}
+
+          {ride.status === 'IN_PROGRESS' && (
+            <View style={ui.row}>
+              <SmallButton title="Navigate to my destination" tone="outline" onPress={() => navigateTo(ride.drop)} />
+            </View>
+          )}
+
+          {ride.status === 'UPCOMING' && (
+            <CancelControl
+              label="Cancel this ride"
+              onCancel={() =>
+                cancelRide(ride.id, userId).catch(showError('Not cancelled')).then(reload)
+              }
+            />
+          )}
+        </View>
+      ))}
+
+      <SmallButton title="Trip history" tone="outline" onPress={() => navigation.navigate('DriverTripHistory')} />
+    </ScrollView>
+  );
+};
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  list: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  notice: {
-    backgroundColor: colors.white,
-    padding: spacing.lg,
-    borderRadius: 14,
-    marginBottom: spacing.md,
-  },
-  noticeTitle: {
-    color: colors.warning,
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: spacing.xs,
-  },
-  noticeText: {
-    color: colors.secondaryText,
-    fontSize: 12,
-    lineHeight: 19,
-  },
-  card: {
-    backgroundColor: colors.white,
-    padding: spacing.lg,
-    borderRadius: 16,
-    marginBottom: spacing.md,
-  },
-  rideId: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  route: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  detail: {
-    color: colors.secondaryText,
-    fontSize: 13,
-    marginTop: spacing.sm,
-  },
-  statusBox: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 8,
-    marginTop: spacing.md,
-  },
-  status: {
-    fontWeight: '800',
-    fontSize: 11,
-  },
-  noticeTextSmall: {
-    color: colors.warning,
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: spacing.md,
-  },
-  center: {
-    alignItems: 'center',
-    padding: spacing.xxxl,
-  },
-  emptyCard: {
-    backgroundColor: colors.white,
-    padding: spacing.xl,
-    borderRadius: 16,
-    alignItems: 'center',
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  emptyText: {
-    color: colors.secondaryText,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-    lineHeight: 20,
-  },
-  error: {
-    color: colors.danger,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  retry: {
-    color: colors.primary,
-    fontWeight: '700',
-    marginTop: spacing.md,
-  },
-  footer: {
-    color: colors.secondaryText,
-    marginTop: spacing.md,
-    fontSize: 12,
-    textAlign: 'center',
-  },
+  rider: { backgroundColor: colors.background, borderRadius: 12, padding: 12, marginTop: 12 },
 });
 
 export default DriverManageRidesScreen;

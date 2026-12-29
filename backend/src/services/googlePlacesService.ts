@@ -82,12 +82,11 @@ export const searchNearbyPlaces = async (
         },
         body: JSON.stringify({
           includedTypes: [
-            'subway_station',
+            'bus_stop',
             'bus_station',
+            'subway_station',
             'train_station',
             'transit_station',
-            'tourist_attraction',
-            'shopping_mall',
           ],
           maxResultCount: 20,
           rankPreference: 'DISTANCE',

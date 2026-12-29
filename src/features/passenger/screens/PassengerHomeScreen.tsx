@@ -100,12 +100,12 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
           <Text style={styles.welcomeSmall}>WELCOME BACK</Text>
           <Text style={styles.welcomeTitle}>Where are you going?</Text>
           <Text style={styles.welcomeSubtitle}>
-            Get real road directions to or from Women’s Christian College.
+            Share a ride to or from Women’s Christian College.
           </Text>
         </View>
 
         <View style={styles.searchCard}>
-          <Text style={styles.cardTitle}>Plan a route</Text>
+          <Text style={styles.cardTitle}>Find a ride</Text>
 
           <View style={styles.locationRow}>
             <View style={styles.locationSymbols}>
@@ -140,7 +140,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
           </View>
 
           <Text style={styles.campusHint}>
-            Either pickup or drop must be Women’s Christian College. The other endpoint is entered as a real Chennai address; Google Routes API resolves it and calculates the road route.
+            One end of your trip must be Women’s Christian College.
           </Text>
 
           <TouchableOpacity
@@ -148,7 +148,7 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
             onPress={handleSearch}
             activeOpacity={0.85}
           >
-            <Text style={styles.searchButtonText}>Get Road Directions</Text>
+            <Text style={styles.searchButtonText}>Search rides</Text>
             <Text style={styles.searchArrow}>→</Text>
           </TouchableOpacity>
         </View>
@@ -179,31 +179,6 @@ const PassengerHomeScreen = ({ navigation }: Props) => {
             <Text style={styles.actionTitle}>Help & Support</Text>
             <Text style={styles.actionSubtitle}>Demo information</Text>
           </TouchableOpacity>
-        </View>
-
-        <View style={styles.safetyCard}>
-          <View style={styles.safetyIcon}>
-            <Text style={styles.safetyEmoji}>🛡️</Text>
-          </View>
-
-          <View style={styles.safetyTextContainer}>
-            <Text style={styles.safetyTitle}>Route planning</Text>
-            <Text style={styles.safetyDescription}>
-              Real address-based road directions only. This screen does not match passengers and drivers or coordinate rides.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Route planning</Text>
-        </View>
-
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyEmoji}>🗺️</Text>
-          <Text style={styles.emptyTitle}>Ready for directions</Text>
-          <Text style={styles.emptyDescription}>
-            Your road route and available alternatives will appear after you enter a destination.
-          </Text>
         </View>
 
         <Text style={styles.footerText}>
@@ -396,9 +371,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 10,
   },
-  iconPink: {
-    backgroundColor: '#FCE0EB',
-  },
   iconPurple: {
     backgroundColor: '#EEE5FF',
   },
@@ -418,61 +390,6 @@ const styles = StyleSheet.create({
     color: colors.secondaryText,
     fontSize: 9,
     marginTop: 5,
-    textAlign: 'center',
-  },
-  safetyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FCE5EE',
-    borderRadius: 16,
-    padding: 15,
-    marginTop: 23,
-  },
-  safetyIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  safetyEmoji: {
-    fontSize: 21,
-  },
-  safetyTextContainer: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  safetyTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.text,
-  },
-  safetyDescription: {
-    fontSize: 11,
-    lineHeight: 17,
-    color: colors.secondaryText,
-    marginTop: 4,
-  },
-  emptyCard: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    padding: 22,
-    alignItems: 'center',
-  },
-  emptyEmoji: {
-    fontSize: 30,
-    marginBottom: 9,
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  emptyDescription: {
-    color: colors.secondaryText,
-    fontSize: 12,
-    marginTop: 6,
     textAlign: 'center',
   },
   footerText: {

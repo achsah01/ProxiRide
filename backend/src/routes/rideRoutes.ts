@@ -7,13 +7,23 @@ import {
   RouteServiceError,
 } from '../services/googleRoutesService';
 import { evaluateCompleteRouteMatch } from '../services/routeMatchingService';
-import {
-  searchNearbyPlaces,
-  PlacesServiceError,
-} from '../services/googlePlacesService';
+import { PlacesServiceError } from '../services/googlePlacesService';
 import {
   findDropoffRecommendations,
 } from '../services/dropoffRecommendationService';
+import { HttpError, requireId } from '../services/httpError';
+import { toDriverBooking } from '../services/bookingView';
+import {
+  closeBooking,
+  expireStaleRequests,
+  serializable,
+} from '../services/bookingLifecycle';
+import {
+  TRIP_RULES,
+  calculateProportionalFare,
+  canDriverStart,
+  measureTrip,
+} from '../services/tripRules';
 
 const router = Router();
 
@@ -46,7 +56,8 @@ router.post('/', async (req, res) => {
       !Number.isInteger(farePerSeat) ||
       farePerSeat <= 0 ||
       !Number.isInteger(totalSeats) ||
-      totalSeats <= 0
+      totalSeats <= 0 ||
+      totalSeats > TRIP_RULES.maxSeatsPerRide
     ) {
       res.status(400).json({
         success: false,
@@ -146,42 +157,6 @@ const rideData = Object.fromEntries(
     res.status(500).json({
       success: false,
       message: 'Could not publish the ride.',
-    });
-  }
-});
-
-// GET /api/rides/test-places
-// Temporary endpoint to test Google Places around WCC.
-router.get('/test-places', async (_req, res) => {
-  try {
-    // Approximate location of Women's Christian College, Chennai.
-    const places = await searchNearbyPlaces(
-      {
-        lat: 13.0674,
-        lng: 80.2488,
-      },
-      2000,
-    );
-
-    res.status(200).json({
-      success: true,
-      totalPlaces: places.length,
-      places,
-    });
-  } catch (error) {
-    if (error instanceof PlacesServiceError) {
-      res.status(error.statusCode).json({
-        success: false,
-        message: error.message,
-      });
-      return;
-    }
-
-    console.error('Places test failed:', error);
-
-    res.status(500).json({
-      success: false,
-      message: 'Could not retrieve nearby places.',
     });
   }
 });
@@ -290,6 +265,16 @@ router.post('/search-overlap', async (req, res) => {
           continue;
         }
 
+        const trip = measureTrip(
+          passengerPickupPoint,
+          passengerDestinationPoint,
+          driverRoute,
+          TRIP_RULES.maxDestinationOffsetMeters,
+        );
+        if (!trip) {
+          continue;
+        }
+
         // Do not expose the full encoded route geometry or internal seat count.
 const rideData = Object.fromEntries(
   Object.entries(ride).filter(
@@ -297,7 +282,15 @@ const rideData = Object.fromEntries(
   ),
 );        matches.push({
           ...rideData,
+          departureTime: ride.departureTime,
           availableSeats: ride.totalSeats - ride.reservedSeats,
+          estimatedFare: calculateProportionalFare(
+            ride.farePerSeat,
+            trip.travelledMeters,
+            trip.rideMeters,
+          ),
+          travelledMeters: trip.travelledMeters,
+          rideMeters: trip.rideMeters,
           match: {
             score: match.matchScore,
             sharedDistanceMeters: match.sharedDistanceMeters,
@@ -411,6 +404,7 @@ router.post('/dropoff-recommendations/:rideId', async (req, res) => {
         totalSeats: true,
         reservedSeats: true,
         routePolyline: true,
+        farePerSeat: true,
       },
     });
 
@@ -495,14 +489,51 @@ router.post('/dropoff-recommendations/:rideId', async (req, res) => {
       return;
     }
 
-    // Search for public transport locations along the shared section.
-    const recommendations = await findDropoffRecommendations(
-      passengerRoute.points,
-      {
+    const pickupPoint = passengerRoute.points[0];
+    const destinationPoint =
+      passengerRoute.points[passengerRoute.points.length - 1];
+    const price = (point: { lat: number; lng: number }, maxOffset: number) => {
+      const trip = measureTrip(pickupPoint, point, driverRoute, maxOffset);
+      return trip && {
+        distanceMeters: trip.travelledMeters,
+        rideMeters: trip.rideMeters,
+        fare: calculateProportionalFare(
+          ride.farePerSeat,
+          trip.travelledMeters,
+          trip.rideMeters,
+        ),
+      };
+    };
+
+    const destinationPrice = price(
+      destinationPoint,
+      TRIP_RULES.maxDestinationOffsetMeters,
+    );
+    if (!destinationPrice) {
+      res.status(409).json({
+        success: false,
+        message: 'Your destination is not on this ride’s route.',
+      });
+      return;
+    }
+
+    // Public transport stops are optional extras: if Google Places fails,
+    // the passenger can still book to her own destination.
+    let recommendations: object[] = [];
+    let recommendationsError: string | null = null;
+    try {
+      const places = await findDropoffRecommendations(passengerRoute.points, {
         startDistanceMeters: sectionStart,
         endDistanceMeters: sectionEnd,
-      },
-    );
+      });
+      recommendations = places.flatMap(place => {
+        const priced = price(place.location, TRIP_RULES.maxStopOffsetMeters);
+        return priced ? [{ ...place, ...priced }] : [];
+      });
+    } catch (placesError) {
+      if (!(placesError instanceof PlacesServiceError)) throw placesError;
+      recommendationsError = placesError.message;
+    }
 
     res.status(200).json({
       success: true,
@@ -513,14 +544,13 @@ router.post('/dropoff-recommendations/:rideId', async (req, res) => {
         endDistanceMeters: sectionEnd,
         lengthMeters: sectionEnd - sectionStart,
       },
+      destinationOption: { name: drop.trim(), ...destinationPrice },
       totalRecommendations: recommendations.length,
       recommendations,
+      recommendationsError,
     });
   } catch (error) {
-    if (
-      error instanceof RouteServiceError ||
-      error instanceof PlacesServiceError
-    ) {
+    if (error instanceof RouteServiceError) {
       res.status(error.statusCode).json({
         success: false,
         message: error.message,
@@ -586,6 +616,69 @@ const rideData = Object.fromEntries(
   }
 });
 
+// GET /api/rides/driver/:driverId/active
+// Rides the driver still has to run, including ones past departure time.
+router.get('/driver/:driverId/active', async (req, res) => {
+  await expireStaleRequests();
+  const rides = await prisma.ride.findMany({
+    where: {
+      driverId: req.params.driverId,
+      status: { in: ['UPCOMING', 'IN_PROGRESS'] },
+    },
+    include: {
+      bookings: {
+        where: { status: { in: ['PENDING', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED'] } },
+        include: { passenger: { select: { displayName: true } } },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+    orderBy: { departureTime: 'asc' },
+  });
+
+  res.status(200).json({
+    success: true,
+    rides: rides.map(({ routePolyline: _polyline, reservedSeats, bookings, ...ride }) => ({
+      ...ride,
+      availableSeats: ride.totalSeats - reservedSeats,
+      canStart: canDriverStart(ride.departureTime),
+      pendingCount: bookings.filter(b => b.status === 'PENDING').length,
+      passengers: bookings.filter(b => b.status !== 'PENDING').map(toDriverBooking),
+    })),
+  });
+});
+
+const findOwnRide = async (rideId: string, body: unknown) => {
+  const driverId = requireId((body as { driverId?: unknown })?.driverId, 'Driver ID');
+  const ride = await prisma.ride.findUnique({ where: { id: rideId } });
+  if (!ride || ride.driverId !== driverId) {
+    throw new HttpError(404, 'Ride not found for this driver.');
+  }
+  return ride;
+};
+
+// PATCH /api/rides/:rideId/cancel
+// Only before anyone has boarded. Every open booking is cancelled with it.
+router.patch('/:rideId/cancel', async (req, res) => {
+  const ride = await findOwnRide(req.params.rideId, req.body);
+
+  await prisma.$transaction(async transaction => {
+    const cancelled = await transaction.ride.updateMany({
+      where: { id: ride.id, status: 'UPCOMING' },
+      data: { status: 'CANCELLED' },
+    });
+    if (cancelled.count !== 1) throw new HttpError(409, 'This ride can no longer be cancelled.');
+
+    const open = await transaction.booking.findMany({
+      where: { rideId: ride.id, status: { in: ['PENDING', 'ACCEPTED'] } },
+    });
+    for (const booking of open) {
+      await closeBooking(transaction, booking, 'CANCELLED', 'DRIVER', ride.driverId, 'The ride was cancelled.');
+    }
+  }, serializable);
+
+  res.status(200).json({ success: true, message: 'Ride cancelled.' });
+});
+
 // GET /api/rides/driver/:driverId/history
 // Return completed and cancelled rides for a driver.
 router.get('/driver/:driverId/history', async (req, res) => {
@@ -598,8 +691,9 @@ router.get('/driver/:driverId/history', async (req, res) => {
         status: { in: ['COMPLETED', 'CANCELLED'] },
       },
       include: {
-        _count: {
-          select: { bookings: true },
+        bookings: {
+          where: { status: 'COMPLETED' },
+          include: { passenger: { select: { displayName: true } } },
         },
       },
       orderBy: { departureTime: 'desc' },
@@ -611,14 +705,21 @@ router.get('/driver/:driverId/history', async (req, res) => {
           ([key]) =>
             key !== 'reservedSeats' &&
             key !== 'routePolyline' &&
-            key !== '_count',
+            key !== 'bookings',
         ),
       );
 
       return {
         ...rideData,
         availableSeats: ride.totalSeats - ride.reservedSeats,
-        bookingCount: ride._count.bookings,
+        passengers: ride.bookings.map(booking => ({
+          id: booking.id,
+          name: booking.passenger.displayName,
+          dropoff: booking.approvedDropoff,
+          distanceMeters: booking.passengerDistanceMeters,
+          fare: booking.passengerFare,
+        })),
+        totalFare: ride.bookings.reduce((sum, b) => sum + (b.passengerFare ?? 0), 0),
       };
     });
 

@@ -22,6 +22,7 @@ enum RideStatus {
 enum BookingStatus {
   PENDING
   ACCEPTED
+  IN_PROGRESS
   CANCELLED
   COMPLETED
   REJECTED
@@ -60,6 +61,8 @@ model Ride {
   routeDistanceMeters  Int?
   routeDurationSeconds Int?
   routeProvider        String?
+  startedAt            DateTime?
+  completedAt          DateTime?
   driver               User       @relation(fields: [driverId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   bookings             Booking[]
 }
@@ -81,10 +84,50 @@ model Booking {
   approvedDropoff         String?
   passengerDistanceMeters Int?
   passengerFare           Int?
+  matchScore              Float?
+  rideDistanceMeters      Int?
+
+  passengerPhone        String?
+  otp                   String?
+  otpAttempts           Int       @default(0)
+  acceptedAt            DateTime?
+  startedAt             DateTime?
+  endedAt               DateTime?
+  cancelledAt           DateTime?
+  cancelledBy           ActorRole?
+  cancelReason          String?
+  paymentAcknowledgedAt DateTime?
+  events                BookingEvent[]
 
   dropoffApprovalStatus DropoffApprovalStatus @default(NOT_REQUESTED)
   ride                  Ride                  @relation(fields: [rideId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   passenger             User                  @relation(fields: [passengerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([rideId, passengerId, status])
+}
+
+enum ActorRole {
+  RIDER
+  DRIVER
+  SYSTEM
+}
+
+enum TimelineEventType {
+  CHAT_MESSAGE
+  QUICK_STATUS
+  STATE_CHANGE
+}
+
+// One log per booking: chat, quick statuses and every state change.
+model BookingEvent {
+  id         String            @id @default(cuid())
+  bookingId  String
+  senderRole ActorRole
+  senderId   String?
+  type       TimelineEventType
+  content    String
+  createdAt  DateTime          @default(now())
+  booking    Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
 }

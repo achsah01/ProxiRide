@@ -11,7 +11,10 @@ import PassengerTabs from './PassengerTabs';
 import DriverTabs from './DriverTabs';
 
 import RideResultsScreen from '../features/passenger/screens/RideResultsScreen';
-import BookingConfirmationScreen from '../features/passenger/screens/BookingConfirmationScreen';
+import TripChatScreen from '../features/trip/TripChatScreen';
+import DriverTripHistoryScreen from '../features/driver/screens/DriverTripHistoryScreen';
+import DriverIncidentReportScreen from '../features/driver/screens/DriverIncidentReportScreen';
+import DriverVerificationScreen from '../features/driver/screens/DriverVerificationScreen';
 import OfferRideScreen from '../features/driver/screens/OfferRideScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -32,10 +35,10 @@ const AppNavigator = () => (
 
     <Stack.Screen name="RideResults" component={RideResultsScreen} />
     <Stack.Screen name="RideDetails" component={RideDetailsScreen} />
-    <Stack.Screen
-      name="BookingConfirmation"
-      component={BookingConfirmationScreen}
-    />
+    <Stack.Screen name="TripChat" component={TripChatScreen} />
+    <Stack.Screen name="DriverTripHistory" component={DriverTripHistoryScreen} />
+    <Stack.Screen name="DriverIncidentReport" component={DriverIncidentReportScreen} />
+    <Stack.Screen name="DriverVerification" component={DriverVerificationScreen} />
 
     <Stack.Screen name="OfferRide" component={OfferRideScreen} />
   </Stack.Navigator>

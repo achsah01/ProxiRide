@@ -3,6 +3,7 @@ import { Linking, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, Vie
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 import colors from '../../../theme/colors';
+import { fareSplit, formatWhen } from '../../../utils/trip';
 import RouteMapPreview from '../components/DemoMapPreview';
 import { fetchRoadRoutes, formatDistance, formatDuration, type RoadRoute } from '../../../services/api/demoRoutingApi';
 import {
@@ -85,8 +86,8 @@ return (
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
-        <Text style={styles.heading}>Road Directions</Text>
-        <Text style={styles.subheading}>Real address-based routes for an individual journey</Text>
+        <Text style={styles.heading}>Available rides</Text>
+        <Text style={styles.subheading}>Drivers going your way, best match first</Text>
       </View>
 
       <View style={styles.routeCard}>
@@ -117,7 +118,7 @@ return (
         </Text>
 
         <Text style={styles.bodyText}>
-          Departure: {new Date(ride.departureTime).toLocaleString()}
+          Departure: {formatWhen(ride.departureTime)}
         </Text>
 
         <Text style={styles.bodyText}>
@@ -125,7 +126,10 @@ return (
         </Text>
 
         <Text style={styles.fareText}>
-          Driver's listed fare: ₹{ride.farePerSeat} per seat
+          Your fare: ₹{ride.estimatedFare}
+        </Text>
+        <Text style={styles.bodyText}>
+          {fareSplit(ride.farePerSeat, ride.travelledMeters, ride.rideMeters)}
         </Text>
 
         <Text style={styles.matchScore}>
@@ -133,10 +137,10 @@ return (
         </Text>
 <TouchableOpacity
   style={styles.primaryButton}
-  onPress={() => navigation.navigate('RideDetails', { ride })}
+  onPress={() => navigation.navigate('RideDetails', { ride, pickup, drop })}
 >
   <Text style={styles.primaryButtonText}>
-    View Ride Details
+    Choose drop-off & request
   </Text>
 </TouchableOpacity>
       </View>
@@ -170,16 +174,6 @@ return (
         routeSubtitle={selectedRoute ? `${pickup} → ${drop} · ${selectedRoute.label}` : 'Map appears after the routing provider returns a real route'}
         startLabel={pickup} endLabel={drop} />
 
-      <View style={styles.footer}>
-        <View style={styles.noteCard}>
-          <Text style={styles.noteTitle}>Location accuracy</Text>
-          <Text style={styles.bodyText}>The backend sends your entered destination and the fixed Women’s Christian College address to Google Routes API for address resolution and road routing. If the address cannot be resolved, no route line or estimate is fabricated. Confirm the pin and final directions in Google Maps before travelling.</Text>
-        </View>
-        <View style={styles.noteCard}>
-          <Text style={styles.noteTitle}>Scope</Text>
-          <Text style={styles.bodyText}>This feature plans a route for one person. It does not search for drivers, match passengers, arrange pickups, dispatch vehicles, or share anyone’s live location.</Text>
-        </View>
-      </View>
  </ScrollView>
     </View>
   );
@@ -251,9 +245,6 @@ screenContent: {
   primaryButton: { backgroundColor: colors.primary, padding: 13, borderRadius: 11, alignItems: 'center', marginTop: 12 },
   primaryButtonText: { color: colors.white, fontWeight: '800', fontSize: 13 },
   error: { color: colors.warning, fontSize: 12, lineHeight: 18 },
-  footer: { padding: 20, paddingTop: 14, paddingBottom: 30 },
-  noteCard: { backgroundColor: colors.white, borderRadius: 14, padding: 15, marginBottom: 12 },
-  noteTitle: { color: colors.text, fontSize: 14, fontWeight: '800', marginBottom: 7 },
 });
 
 export default RideResultsScreen;

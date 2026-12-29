@@ -16,17 +16,14 @@ import {
 import { canPublishRides } from '../driverStatus';
 import colors from '../../../theme/colors';
 import { useAuth } from '../../../context/AuthContext';
-import { useRides } from '../../../context/RideContext';
-import { getUsers } from '../../../services/api/userApi';
 import { createRide } from '../../../services/api/rideApi';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OfferRide'>;
 
 const OfferRideScreen = ({ navigation }: Props) => {
   const { user } = useAuth();
-  const { refreshRides } = useRides();
 
-  const [pickup, setPickup] = useState('');
+  const [pickup, setPickup] = useState("Women's Christian College, Chennai");
   const [drop, setDrop] = useState('');
   const [departure, setDeparture] = useState('');
   const [seats, setSeats] = useState('');
@@ -136,11 +133,11 @@ const OfferRideScreen = ({ navigation }: Props) => {
 
     if (
       !Number.isInteger(ridePrice) ||
-      ridePrice < 0
+      ridePrice < 1
     ) {
       Alert.alert(
         'Invalid price',
-        'Enter a non-negative whole-number fare.',
+        'Enter a whole-number fare of at least ₹1.',
       );
       return;
     }
@@ -148,22 +145,8 @@ const OfferRideScreen = ({ navigation }: Props) => {
     setPublishing(true);
 
     try {
-      const users = await getUsers();
-
-      const driver = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'DRIVER',
-      );
-
-      if (!driver) {
-        throw new Error(
-          'Your driver account was not found in the demo database. Try demo.driver@example.com.',
-        );
-      }
-
       const response = await createRide({
-        driverId: driver.id,
+        driverId: user.id,
         pickup: pickup.trim(),
         drop: drop.trim(),
         departureTime: departureDate.toISOString(),
@@ -171,15 +154,13 @@ const OfferRideScreen = ({ navigation }: Props) => {
         totalSeats: seatCount,
       });
 
-      await refreshRides();
-
       Alert.alert(
-        'Demo ride published',
-        response.message || 'Your demo ride was created successfully.',
+        'Ride published',
+        response.message || 'Your ride is now visible to passengers.',
         [
           {
             text: 'OK',
-            onPress: () => navigation.goBack(),
+            onPress: () => navigation.navigate('DriverTabs', { screen: 'MyRides' }),
           },
         ],
       );
@@ -200,7 +181,7 @@ const OfferRideScreen = ({ navigation }: Props) => {
       <Text style={styles.title}>Offer a Ride</Text>
 
       <Text style={styles.subtitle}>
-        Enter the details of the demonstration ride.
+        One end of the ride must be Women’s Christian College.
       </Text>
 
       <DriverField
@@ -237,7 +218,7 @@ const OfferRideScreen = ({ navigation }: Props) => {
       />
 
       <DriverField
-        label="Price per passenger (₹)"
+        label="Fare for one seat over the whole route (₹)"
         value={price}
         onChangeText={setPrice}
         placeholder="Enter whole-number amount"
@@ -257,7 +238,7 @@ const OfferRideScreen = ({ navigation }: Props) => {
       </Text>
 
       <DriverButton
-        label={publishing ? 'Publishing...' : 'Publish Demo Ride'}
+        label={publishing ? 'Publishing...' : 'Publish Ride'}
         onPress={handlePublish}
         disabled={!canPublishRides || publishing}
       />

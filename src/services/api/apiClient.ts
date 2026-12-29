@@ -16,9 +16,13 @@ export async function apiRequest<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   let response: Response;
+  // A sleeping free-tier server can take about a minute to wake up.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60_000);
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
+      signal: controller.signal,
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
@@ -33,6 +37,8 @@ export async function apiRequest<T>(
     throw new Error(
       'Cannot connect to the PROXI-RIDE server. Check that the backend is running and the API address is correct.',
     );
+  } finally {
+    clearTimeout(timeout);
   }
 
   let data: ApiErrorResponse;

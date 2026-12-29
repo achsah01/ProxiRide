@@ -1,382 +1,158 @@
+import React, { useCallback } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  RefreshControl,
-  Alert,
-} from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-
-import AppHeader from '../../../components/common/AppHeader';
-import colors from '../../../theme/colors';
-import spacing from '../../../theme/spacing';
+import type { RootStackParamList } from '../../../navigation/types';
 import { useAuth } from '../../../context/AuthContext';
-import { getUsers } from '../../../services/api/userApi';
+import { useLive } from '../../../hooks/useLive';
 import {
-  getPassengerBookings,
+  acknowledgePayment,
   cancelBooking,
+  getPassengerBookings,
+  type PassengerBooking,
 } from '../../../services/api/bookingApi';
+import SmallButton from '../../../components/trip/SmallButton';
+import CancelControl from '../../../components/trip/CancelControl';
+import {
+  fareSplit,
+  formatWhen,
+  navigateTo,
+  shortAddress,
+  showError,
+} from '../../../utils/trip';
+import ui from '../../../theme/ui';
 
-import type { PassengerBooking } from '../../../services/api/bookingApi';
+const statusText = (b: PassengerBooking) => {
+  switch (b.status) {
+    case 'PENDING':
+      return 'WAITING FOR DRIVER APPROVAL';
+    case 'ACCEPTED':
+      return 'ACCEPTED';
+    case 'IN_PROGRESS':
+      return 'TRIP ACTIVE';
+    case 'COMPLETED':
+      return b.paymentAcknowledgedAt ? 'COMPLETED' : 'COMPLETED · PAYMENT DUE';
+    case 'REJECTED':
+      return 'DECLINED';
+    default:
+      return `CANCELLED BY ${
+        b.cancelledBy === 'RIDER' ? 'YOU' : b.cancelledBy ?? 'SYSTEM'
+      }`;
+  }
+};
+
+const isPast = (b: PassengerBooking) =>
+  b.status === 'REJECTED' ||
+  b.status === 'CANCELLED' ||
+  (b.status === 'COMPLETED' && !!b.paymentAcknowledgedAt);
 
 const PassengerBookingsScreen = () => {
   const { user } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const userId = user?.id ?? '';
 
-  const [bookings, setBookings] = useState<PassengerBooking[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
-  const loadBookings = useCallback(async () => {
-    if (!user || user.role !== 'passenger') {
-      setError('Please sign in with a passenger account.');
-      setBookings([]);
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    setError(null);
-
-    try {
-      const users = await getUsers();
-
-      const passenger = users.find(
-        item =>
-          item.email.toLowerCase() === user.email.toLowerCase() &&
-          item.role === 'PASSENGER',
-      );
-
-      if (!passenger) {
-        throw new Error(
-          'Passenger account not found in the backend.',
-        );
-      }
-
-const passengerBookings = await getPassengerBookings(passenger.id);
-
-setBookings(passengerBookings);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load your bookings.',
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [user]);
-  const handleCancelBooking = async (bookingId: string) => {
-    if (!user || user.role !== 'passenger') {
-      Alert.alert('Unable to cancel', 'Please sign in with your passenger account.');
-      return;
-    }
-
-    setCancellingBookingId(bookingId);
-
-    try {
-      const users = await getUsers();
-
-      const passenger = users.find(
-        item =>
-          item.email.trim().toLowerCase() ===
-            user.email.trim().toLowerCase() &&
-          item.role === 'PASSENGER',
-      );
-
-      if (!passenger) {
-        throw new Error('Passenger account not found in the backend.');
-      }
-
-      const response = await cancelBooking(bookingId, passenger.id);
-
-      if (!response.success) {
-        throw new Error(response.message || 'Cancellation was unsuccessful.');
-      }
-
-      Alert.alert(
-        'Booking cancelled',
-        'Your booking has been cancelled and the booking list will be refreshed.',
-      );
-
-      await loadBookings();
-    } catch (err) {
-      Alert.alert(
-        'Cancellation failed',
-        err instanceof Error ? err.message : 'Unable to cancel this booking.',
-      );
-    } finally {
-      setCancellingBookingId(null);
-    }
-  };
-  useFocusEffect(
-    useCallback(() => {
-      loadBookings().catch(() => undefined);
-    }, [loadBookings]),
+  const { data, error, loading, refreshing, pull, reload } = useLive(
+    useCallback(() => getPassengerBookings(userId), [userId]),
   );
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    loadBookings().catch(() => undefined);
-  };
-  const formatDeparture = (value: string) => {
-    const date = new Date(value);
+  const run = (action: Promise<unknown>, title: string) =>
+    action.catch(showError(title)).then(reload);
 
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
+  const card = (b: PassengerBooking) => {
+    const dropName = shortAddress(
+      b.approvedDropoff ?? b.proposedDropoff ?? b.requestedDrop ?? b.ride.drop,
+    );
+    return (
+      <View key={b.id} style={ui.card}>
+        <Text style={ui.badge}>{statusText(b)}</Text>
+        <Text style={ui.title}>
+          {shortAddress(b.passengerPickup ?? b.ride.pickup)} → {dropName}
+        </Text>
+        <Text style={ui.text}>
+          {formatWhen(b.ride.departureTime)} · {b.ride.driver.displayName}
+        </Text>
+        <Text style={ui.text}>
+          {b.approvedDropoff ? 'Approved drop-off' : 'Requested drop-off'}: {dropName}
+        </Text>
+        <Text style={ui.fare}>₹{b.passengerFare ?? b.ride.farePerSeat}</Text>
+        <Text style={ui.text}>
+          {fareSplit(b.ride.farePerSeat, b.passengerDistanceMeters, b.rideDistanceMeters)}
+        </Text>
+        {!!b.cancelReason && <Text style={ui.text}>Reason: {b.cancelReason}</Text>}
 
-    return date.toLocaleString();
+        {b.otp && (
+          <View style={ui.otpBox}>
+            <Text style={ui.text}>Tell this OTP to your driver when you get in</Text>
+            <Text style={ui.otp} accessibilityLabel={`OTP ${b.otp.split('').join(' ')}`}>
+              {b.otp}
+            </Text>
+          </View>
+        )}
+
+        {b.status === 'IN_PROGRESS' && (
+          <View style={ui.row}>
+            <SmallButton
+              title="Live tracking in Google Maps"
+              onPress={() => navigateTo(dropName, b.proposedDropoffLat, b.proposedDropoffLng)}
+            />
+          </View>
+        )}
+
+        {b.status === 'COMPLETED' && !b.paymentAcknowledgedAt && (
+          <View style={ui.row}>
+            <SmallButton
+              title="OK, I will pay"
+              onPress={() => run(acknowledgePayment(b.id, userId), 'Could not update')}
+            />
+          </View>
+        )}
+
+        <View style={ui.row}>
+          <SmallButton
+            title={b.chatOpen ? 'Chat with driver' : 'Trip log'}
+            tone="outline"
+            onPress={() =>
+              navigation.navigate('TripChat', {
+                bookingId: b.id,
+                title: b.ride.driver.displayName,
+              })
+            }
+          />
+        </View>
+
+        {b.canCancel && (
+          <CancelControl
+            label={b.status === 'PENDING' ? 'Cancel request' : 'Cancel ride'}
+            onCancel={reason => run(cancelBooking(b.id, userId, reason), 'Not cancelled')}
+          />
+        )}
+        {!b.canCancel && b.status === 'ACCEPTED' && (
+          <Text style={ui.text}>Cancellation closes 10 minutes before departure.</Text>
+        )}
+      </View>
+    );
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status.toUpperCase()) {
-      case 'ACCEPTED':
-        return colors.success;
-      case 'REJECTED':
-      case 'CANCELLED':
-        return colors.danger;
-      case 'PENDING':
-        return colors.warning;
-      default:
-        return colors.secondaryText;
-    }
-  };
+  const current = data?.filter(b => !isPast(b)) ?? [];
+  const past = data?.filter(isPast) ?? [];
 
   return (
     <ScrollView
-      style={styles.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-        />
-      }
+      style={ui.screen}
+      contentContainerStyle={ui.content}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} />}
     >
-      <AppHeader
-        title="My bookings"
-        subtitle="Your ride activity"
-      />
-
-      <View style={styles.notice}>
-        <Text style={styles.noticeTitle}>Booking Information</Text>
-<Text style={styles.noticeText}>
-  Pending requests are awaiting the driver's response.
-  Confirm your travel details directly before travelling.
-</Text>
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.message}>Loading your bookings...</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.card}>
-          <Text style={styles.error}>{error}</Text>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={handleRefresh}
-          >
-            <Text style={styles.buttonText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
-      ) : bookings.length === 0 ? (
-        <View style={styles.card}>
-          <Text style={styles.emptyTitle}>No bookings yet</Text>
-          <Text style={styles.message}>
-            Your booking requests will appear here.
-          </Text>
-        </View>
-      ) : (
-        bookings.map(booking => {
-          const status = booking.status.toUpperCase();
-
-          return (
-            <View key={booking.id} style={styles.card}>
-              <Text
-                style={[
-                  styles.status,
-                  { color: getStatusColor(status) },
-                ]}
-              >
-                {status}
-              </Text>
-
-              <Text style={styles.route}>
-                {booking.ride.pickup} → {booking.ride.drop}
-              </Text>
-
-              <Text style={styles.detail}>
-                Departure: {formatDeparture(
-                  booking.ride.departureTime,
-                )}
-              </Text>
-
-              <Text style={styles.detail}>
-                Seats: {booking.seats}
-              </Text>
-
-              <Text style={styles.detail}>
-                Driver's listed fare per seat: ₹{booking.ride.farePerSeat}
-              </Text>
-
-              <Text style={styles.bookingId}>
-                Booking ID: {booking.id}
-              </Text>
-              {(status === 'PENDING' || status === 'ACCEPTED') && (
-  <TouchableOpacity
-    style={[
-      styles.cancelButton,
-      cancellingBookingId !== null && styles.disabledButton,
-    ]}
-    disabled={cancellingBookingId !== null}
-    onPress={() =>
-      Alert.alert(
-        'Cancel booking?',
-        'Are you sure you want to cancel this booking? The reserved seat will be released if cancellation succeeds.',
-        [
-          {
-            text: 'Keep booking',
-            style: 'cancel',
-          },
-          {
-            text: 'Cancel booking',
-            style: 'destructive',
-            onPress: () => {
-              handleCancelBooking(booking.id).catch(() => undefined);
-            },
-          },
-        ],
-      )
-    }
-  >
-    <Text style={styles.cancelButtonText}>
-      {cancellingBookingId === booking.id
-        ? 'Cancelling...'
-        : 'Cancel Booking'}
-    </Text>
-  </TouchableOpacity>
-)}
-            </View>
-          );
-        })
-      )}
-
-      <Text style={styles.footer}>
-        Pull down to refresh your booking list.
-      </Text>
+      <Text style={ui.heading}>My rides</Text>
+      {error && <Text style={ui.error}>{error}</Text>}
+      {loading && <Text style={ui.empty}>Loading...</Text>}
+      {data && current.length === 0 && <Text style={ui.empty}>No current rides.</Text>}
+      {current.map(card)}
+      {past.length > 0 && <Text style={ui.section}>Past rides</Text>}
+      {past.map(card)}
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  notice: {
-    backgroundColor: colors.white,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    padding: spacing.lg,
-    borderRadius: 14,
-  },
-  noticeTitle: {
-    color: colors.warning,
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  noticeText: {
-    color: colors.secondaryText,
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: spacing.xs,
-  },
-  card: {
-    backgroundColor: colors.white,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    padding: spacing.lg,
-    borderRadius: 16,
-  },
-  status: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  route: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-    marginTop: spacing.sm,
-  },
-  detail: {
-    color: colors.secondaryText,
-    marginTop: spacing.sm,
-    fontSize: 13,
-  },
-  bookingId: {
-    color: colors.secondaryText,
-    fontSize: 10,
-    marginTop: spacing.md,
-  },
-  center: {
-    alignItems: 'center',
-    padding: spacing.xxxl,
-  },
-  message: {
-    color: colors.secondaryText,
-    textAlign: 'center',
-    marginTop: spacing.md,
-    lineHeight: 20,
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  error: {
-    color: colors.danger,
-    lineHeight: 20,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    padding: spacing.md,
-    borderRadius: 10,
-    marginTop: spacing.md,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: '800',
-  },
-    cancelButton: {
-    backgroundColor: colors.danger,
-    padding: spacing.md,
-    borderRadius: 10,
-    marginTop: spacing.lg,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    color: colors.white,
-    fontWeight: '800',
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  footer: {
-    color: colors.secondaryText,
-    margin: spacing.lg,
-    fontSize: 12,
-    textAlign: 'center',
-  },
-});
 
 export default PassengerBookingsScreen;

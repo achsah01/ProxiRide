@@ -7,7 +7,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/services/routeAddress.test.ts src/services/routeMatchingService.test.ts src/services/dropoffRecommendationService.test.ts"
+    "test": "tsx --test src/services/routeAddress.test.ts src/services/routeMatchingService.test.ts src/services/dropoffRecommendationService.test.ts src/services/tripRules.test.ts src/services/bookingView.test.ts src/services/bookingStateMachine.test.ts src/routes/tripLifecycle.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

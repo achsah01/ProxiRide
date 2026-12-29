@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 
 import AppHeader from '../../../components/common/AppHeader';
 import AppButton from '../../../components/common/AppButton';
+import { useSignOut } from '../../../hooks/useSignOut';
 import { useAuth } from '../../../context/AuthContext';
 import {
   driverStatus,
@@ -14,11 +15,10 @@ import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
 
 const DriverProfileScreen = () => {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
+  const signOut = useSignOut();
 
-  const displayName = user?.email
-    ? user.email.split('@')[0]
-    : 'Demo Driver';
+  const displayName = user?.name ?? 'Driver';
 
   return (
     <ScrollView style={styles.container}>

@@ -2,12 +2,14 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import AppHeader from '../../../components/common/AppHeader';
 import AppButton from '../../../components/common/AppButton';
+import { useSignOut } from '../../../hooks/useSignOut';
 import { useAuth } from '../../../context/AuthContext';
 import colors from '../../../theme/colors';
 import spacing from '../../../theme/spacing';
 
 const PassengerProfileScreen = () => {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
+  const signOut = useSignOut();
 
   return (
     <ScrollView style={styles.container}>
@@ -18,7 +20,7 @@ const PassengerProfileScreen = () => {
           <Text style={styles.avatarText}>P</Text>
         </View>
 
-        <Text style={styles.name}>Passenger</Text>
+        <Text style={styles.name}>{user?.name ?? 'Passenger'}</Text>
         <Text style={styles.email}>{user?.email ?? 'Demo account'}</Text>
         <Text style={styles.role}>PASSENGER</Text>
       </View>

@@ -6,6 +6,7 @@ import userRoutes from './routes/userRoutes';
 import demoRoutingRoutes from './routes/demoRoutingRoutes';
 import rideRoutes from './routes/rideRoutes';
 import bookingRoutes from './routes/bookingRoutes';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
 const app = express();
 
@@ -48,5 +49,8 @@ app.get('/health/database', async (_req, res) => {
     });
   }
 });
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;

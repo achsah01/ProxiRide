@@ -35,7 +35,7 @@ router.get('/', async (_req, res) => {
 // verify ownership of the email address.
 router.post('/', async (req, res) => {
   try {
-    const { email, displayName, role } = req.body;
+    const { email, displayName, role } = req.body ?? {};
     const normalizedEmail =
       typeof email === 'string' ? email.trim().toLowerCase() : '';
 

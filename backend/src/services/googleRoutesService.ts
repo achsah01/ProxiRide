@@ -117,6 +117,17 @@ const parseSeconds = (value?: string): number | null => {
     : null;
 };
 
+type RouteLookup = {
+  pickup: string;
+  drop: string;
+  routes: CalculatedRoute[];
+};
+
+// The demo key allows 100 requests a day, and one booking asks for the same
+// route several times (map, search, drop-off options, request).
+const ROUTE_CACHE_MS = 10 * 60_000;
+const routeCache = new Map<string, { at: number; value: RouteLookup }>();
+
 export const calculateGoogleRoutes = async (
   rawPickup: string,
   rawDrop: string,
@@ -134,6 +145,13 @@ export const calculateGoogleRoutes = async (
 
   const pickup = resolveChennaiAddress(rawPickup);
   const drop = resolveChennaiAddress(rawDrop);
+
+  const cacheKey = `${pickup}|${drop}`.toLowerCase();
+  const cached = routeCache.get(cacheKey);
+
+  if (cached && Date.now() - cached.at < ROUTE_CACHE_MS) {
+    return cached.value;
+  }
 
   const apiKey = process.env.GOOGLE_ROUTES_API_KEY;
 
@@ -218,6 +236,15 @@ export const calculateGoogleRoutes = async (
         'No drivable road route was found for these addresses.',
       );
     }
+
+    if (routeCache.size >= 200) {
+      routeCache.clear();
+    }
+
+    routeCache.set(cacheKey, {
+      at: Date.now(),
+      value: { pickup, drop, routes },
+    });
 
     return {
       pickup,

@@ -1,3 +1,4 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { MatchingRide } from '../services/api/rideApi';
 
 export type PassengerTabParamList = {
@@ -17,25 +18,17 @@ export type DriverTabParamList = {
 export type RootStackParamList = {
   Welcome: undefined;
   Auth: { role: 'passenger' | 'driver' };
-  PassengerTabs: undefined;
-  DriverTabs: undefined;
+  PassengerTabs: NavigatorScreenParams<PassengerTabParamList> | undefined;
+  DriverTabs: NavigatorScreenParams<DriverTabParamList> | undefined;
 
-  // Existing demo screens retained in the root stack.
-  PassengerBookings: undefined;
-  PassengerNotifications: undefined;
-  PassengerProfile: undefined;
-  DriverProfile: undefined;
-  DriverRideRequests: undefined;
-  DriverManageRides: undefined;
+  RideResults: { pickup: string; drop: string };
+  RideDetails: { ride: MatchingRide; pickup: string; drop: string };
+  TripChat: { bookingId: string; title: string };
+
+  OfferRide: undefined;
   DriverTripHistory: undefined;
   DriverIncidentReport: undefined;
-
-  RideResults: { pickup: string; drop: string; departureTime?: string };
-  RideDetails: { ride: MatchingRide };
-  BookingConfirmation: { ride: MatchingRide };
-
   DriverRegister: undefined;
   DriverEmailVerification: { email: string };
   DriverVerification: undefined;
-  OfferRide: undefined;
 };

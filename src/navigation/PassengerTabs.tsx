@@ -10,6 +10,7 @@ import PassengerBookingsScreen from '../features/passenger/screens/PassengerBook
 import PassengerNotificationsScreen from '../features/passenger/screens/PassengerNotificationsScreen';
 import PassengerProfileScreen from '../features/passenger/screens/PassengerProfileScreen';
 import colors from '../theme/colors';
+import RideCompletionPrompt from '../components/trip/RideCompletionPrompt';
 
 const Tab = createBottomTabNavigator<PassengerTabParamList>();
 
@@ -25,6 +26,8 @@ const PassengerTabs = () => {
   const insets = useSafeAreaInsets();
 
   return (
+    <>
+    <RideCompletionPrompt />
     <Tab.Navigator
       initialRouteName="Search"
       screenOptions={{
@@ -87,6 +90,7 @@ const PassengerTabs = () => {
         }}
       />
     </Tab.Navigator>
+    </>
   );
 };
 

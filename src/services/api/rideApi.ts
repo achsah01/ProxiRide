@@ -1,5 +1,6 @@
 
 import { apiRequest } from './apiClient';
+import type { DriverBooking } from './bookingApi';
 
 export type ApiRide = {
   id: string;
@@ -57,7 +58,14 @@ export type DriverRideHistoryItem = {
   totalSeats: number;
   availableSeats: number;
   status: 'COMPLETED' | 'CANCELLED';
-  bookingCount: number;
+  passengers: {
+    id: string;
+    name: string;
+    dropoff: string | null;
+    distanceMeters: number | null;
+    fare: number | null;
+  }[];
+  totalFare: number;
 };
 
 type DriverRideHistoryResponse = {
@@ -103,6 +111,9 @@ export type MatchingRide = ApiRide & {
     email: string;
   };
   match: RideMatchDetails;
+  estimatedFare: number;
+  travelledMeters: number;
+  rideMeters: number;
 };
 
 export type PassengerRouteDetails = {
@@ -135,3 +146,42 @@ export async function searchMatchingRides(
     },
   );
 }
+
+export type ActiveRide = ApiRide & {
+  canStart: boolean;
+  pendingCount: number;
+  passengers: DriverBooking[];
+};
+
+export const getActiveRides = async (driverId: string) =>
+  (
+    await apiRequest<{ rides: ActiveRide[] }>(
+      `/api/rides/driver/${encodeURIComponent(driverId)}/active`,
+    )
+  ).rides;
+
+export const cancelRide = (rideId: string, driverId: string) =>
+  apiRequest(`/api/rides/${encodeURIComponent(rideId)}/cancel`, {
+    method: 'PATCH',
+    body: { driverId },
+  });
+
+export type DropoffOption = {
+  id?: string;
+  name: string;
+  address?: string;
+  location?: { lat: number; lng: number };
+  distanceMeters: number;
+  rideMeters: number;
+  fare: number;
+};
+
+export const getDropoffOptions = (rideId: string, pickup: string, drop: string) =>
+  apiRequest<{
+    destinationOption: DropoffOption;
+    recommendations: DropoffOption[];
+    recommendationsError: string | null;
+  }>(`/api/rides/dropoff-recommendations/${encodeURIComponent(rideId)}`, {
+    method: 'POST',
+    body: { pickup, drop },
+  });

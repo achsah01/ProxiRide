@@ -1,241 +1,189 @@
-
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  Pressable,
   ScrollView,
-  TouchableOpacity,
-  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
-
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+
 import type { RootStackParamList } from '../../../navigation/types';
-
-
+import { useAuth } from '../../../context/AuthContext';
+import {
+  getDropoffOptions,
+  type DropoffOption,
+} from '../../../services/api/rideApi';
+import { createBooking } from '../../../services/api/bookingApi';
+import SmallButton from '../../../components/trip/SmallButton';
+import { fareSplit, formatWhen, shortAddress, showError } from '../../../utils/trip';
 import colors from '../../../theme/colors';
-import spacing from '../../../theme/spacing';
+import ui from '../../../theme/ui';
 
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  'RideDetails'
->;
+type Props = NativeStackScreenProps<RootStackParamList, 'RideDetails'>;
 
+// Ride details, drop-off choice, fare split and seat request on one screen.
 const RideDetailsScreen = ({ navigation, route }: Props) => {
-  const { ride } = route.params;
+  const { ride, pickup, drop } = route.params;
+  const { user } = useAuth();
 
-  const departureDate = new Date(ride.departureTime);
+  const [options, setOptions] = useState<DropoffOption[]>([]);
+  const [selected, setSelected] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [phone, setPhone] = useState('');
+  const [sending, setSending] = useState(false);
 
-  const formattedDeparture = Number.isNaN(departureDate.getTime())
-    ? ride.departureTime
-    : departureDate.toLocaleString('en-IN', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await getDropoffOptions(ride.id, pickup, drop);
+      setOptions([result.destinationOption, ...result.recommendations]);
+      setNote(
+        result.recommendationsError
+          ? 'Nearby stop suggestions are unavailable right now. You can still book to your destination.'
+          : null,
+      );
+      setSelected(0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load drop-off points.');
+    } finally {
+      setLoading(false);
+    }
+  }, [ride.id, pickup, drop]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const choice = options[selected];
+
+  const request = async () => {
+    if (!user) return;
+    if (!/^(?:\+?91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ''))) {
+      Alert.alert('Mobile number needed', 'Enter a valid 10-digit mobile number so your driver can call you.');
+      return;
+    }
+
+    setSending(true);
+    try {
+      await createBooking({
+        rideId: ride.id,
+        passengerId: user.id,
+        pickup,
+        drop,
+        phone,
+        // The first option is the passenger's own destination.
+        dropoff:
+          selected > 0 && choice.location
+            ? { name: choice.name, ...choice.location }
+            : undefined,
       });
-
-  const canRequestBooking =
-    ride.status === 'UPCOMING' && ride.availableSeats > 0;
+      navigation.navigate('PassengerTabs', { screen: 'MyRides' });
+    } catch (err) {
+      showError('Request not sent')(err);
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
-    <ScrollView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+    <ScrollView
+      style={ui.screen}
+      contentContainerStyle={ui.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Pressable onPress={() => navigation.goBack()}>
+        <Text style={styles.back}>← Back</Text>
+      </Pressable>
 
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>← Back</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.heading}>Ride Details</Text>
-        <Text style={styles.subheading}>
-          Information from the available ride listing
+      <View style={ui.card}>
+        <Text style={ui.title}>{ride.driver.displayName}</Text>
+        <Text style={ui.text}>
+          {shortAddress(ride.pickup)} → {shortAddress(ride.drop)}
+        </Text>
+        <Text style={ui.text}>
+          {formatWhen(ride.departureTime)} · {ride.availableSeats} seat(s) left ·{' '}
+          {Math.round(ride.match.score)}% route match
         </Text>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>DRIVER</Text>
-        <Text style={styles.driver}>{ride.driver.displayName}</Text>
-        <Text style={styles.infoNotice}>
-          Driver information from the ride listing
-        </Text>
+      <Text style={ui.section}>Choose your drop-off</Text>
 
-        <View style={styles.divider} />
+      {loading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : error ? (
+        <View style={ui.card}>
+          <Text style={ui.error}>{error}</Text>
+          <SmallButton title="Try again" onPress={load} />
+        </View>
+      ) : (
+        options.map((option, index) => (
+          <Pressable
+            key={option.id ?? 'destination'}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: index === selected }}
+            onPress={() => setSelected(index)}
+            style={[ui.card, styles.option, index === selected && styles.optionSelected]}
+          >
+            <View style={ui.flex}>
+              <Text style={ui.badge}>
+                {index === 0 ? 'YOUR DESTINATION' : 'SUGGESTED STOP'}
+              </Text>
+              <Text style={ui.title}>{index === 0 ? shortAddress(option.name) : option.name}</Text>
+              <Text style={ui.text}>
+                {fareSplit(ride.farePerSeat, option.distanceMeters, option.rideMeters)}
+              </Text>
+            </View>
+            <Text style={ui.fare}>₹{option.fare}</Text>
+          </Pressable>
+        ))
+      )}
 
-        <Text style={styles.label}>ROUTE</Text>
-        <Text style={styles.route}>{ride.pickup}</Text>
-        <Text style={styles.routeArrow}>↓</Text>
-        <Text style={styles.route}>{ride.drop}</Text>
+      {note && <Text style={ui.text}>{note}</Text>}
 
-        <View style={styles.divider} />
-
-        <Text style={styles.label}>DEPARTURE</Text>
-        <Text style={styles.value}>{formattedDeparture}</Text>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.label}>AVAILABLE SEATS</Text>
-        <Text style={styles.value}>{ride.availableSeats}</Text>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.label}>DRIVER'S LISTED FARE PER SEAT</Text>
-        <Text style={styles.price}>₹{ride.farePerSeat}</Text>
-        <Text style={styles.infoNotice}>
-          This is the driver's listed fare, not a calculated passenger-specific fare.
-        </Text>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.label}>ROUTE MATCH</Text>
-        <Text style={styles.value}>
-          {Math.round(ride.match.score)}% match
-        </Text>
-      </View>
-
-      <View style={styles.noticeCard}>
-        <Text style={styles.noticeTitle}>Booking information</Text>
-        <Text style={styles.noticeText}>
-          These details come from the ride search results. A booking has not
-          yet been requested, and no seat has been reserved.
-        </Text>
-      </View>
-
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[
-            styles.button,
-            !canRequestBooking && styles.disabledButton,
-          ]}
-          disabled={!canRequestBooking}
-          onPress={() =>
-            navigation.navigate('BookingConfirmation', { ride })
-          }
-        >
-          <Text style={styles.buttonText}>
-            {canRequestBooking ? 'Request This Ride' : 'Ride not available'}
+      {!!choice && !error && (
+        <View style={ui.card}>
+          <Text style={ui.title}>Your mobile number</Text>
+          <Text style={ui.text}>
+            Shared with your driver only after she accepts, so she can call if you are late.
           </Text>
-        </TouchableOpacity>
-      </View>
-
+          <View style={ui.row}>
+            <TextInput
+              style={[ui.input, ui.flex]}
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              placeholder="10-digit mobile number"
+              placeholderTextColor={colors.secondaryText}
+              maxLength={16}
+            />
+          </View>
+          <Text style={ui.text}>
+            You pay the driver ₹{choice.fare} after the ride. Your OTP appears once she accepts.
+          </Text>
+          <View style={ui.row}>
+            <SmallButton
+              title={sending ? 'Sending...' : `Request 1 seat · ₹${choice.fare}`}
+              disabled={sending}
+              onPress={request}
+            />
+          </View>
+        </View>
+      )}
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    padding: spacing.xl,
-  },
-  back: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: spacing.lg,
-  },
-  heading: {
-    color: colors.text,
-    fontSize: 25,
-    fontWeight: '800',
-  },
-  subheading: {
-    color: colors.secondaryText,
-    marginTop: spacing.xs,
-  },
-  card: {
-    backgroundColor: colors.white,
-    marginHorizontal: spacing.lg,
-    padding: spacing.xl,
-    borderRadius: 18,
-  },
-  label: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  driver: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
-    marginTop: spacing.sm,
-  },
-  infoNotice: {
-    color: colors.secondaryText,
-    fontSize: 12,
-    marginTop: spacing.xs,
-    lineHeight: 18,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: spacing.lg,
-  },
-  route: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-    marginTop: spacing.sm,
-  },
-  routeArrow: {
-    color: colors.primary,
-    fontSize: 20,
-    marginTop: spacing.xs,
-  },
-  value: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: spacing.sm,
-  },
-  price: {
-    color: colors.primary,
-    fontSize: 25,
-    fontWeight: '900',
-    marginTop: spacing.sm,
-  },
-  noticeCard: {
-    backgroundColor: colors.white,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: 14,
-  },
-  noticeTitle: {
-    color: colors.warning,
-    fontWeight: '800',
-    fontSize: 15,
-  },
-  noticeText: {
-    color: colors.secondaryText,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: spacing.sm,
-  },
-  footer: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    padding: spacing.lg,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  disabledButton: {
-    backgroundColor: colors.disabled,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: '800',
-    fontSize: 14,
-    textAlign: 'center',
-  },
+  back: { color: colors.primary, fontWeight: '700', marginBottom: 12 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: colors.white },
+  optionSelected: { borderColor: colors.primary },
 });
 
 export default RideDetailsScreen;

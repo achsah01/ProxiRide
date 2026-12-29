@@ -77,6 +77,8 @@ const AuthScreen = ({ route, navigation }: Props) => {
     setLoading(true);
 
     try {
+      let account: { id: string; displayName: string };
+
       if (isLogin) {
         const users = await getUsers();
 
@@ -93,15 +95,22 @@ const AuthScreen = ({ route, navigation }: Props) => {
           );
           return;
         }
+        account = existingUser;
       } else {
-        await createDemoUser(
+        const created = await createDemoUser(
           normalizedEmail,
           displayName.trim(),
           apiRole,
         );
+        account = created.user;
       }
 
-      signIn(normalizedEmail, role);
+      signIn({
+        id: account.id,
+        name: account.displayName,
+        email: normalizedEmail,
+        role,
+      });
       navigation.replace(
         role === 'driver' ? 'DriverTabs' : 'PassengerTabs',
       );

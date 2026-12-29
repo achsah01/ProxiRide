@@ -2,15 +2,16 @@
 
 React Native application with an Express/Prisma backend.
 
-## Current routing capability
+## Booking and trip flow
 
-The passenger search flow is an individual route planner using real address input and Google Routes API. Women’s Christian College is the mandatory campus endpoint and defaults to the pickup field:
+1. Driver publishes a ride (one end must be Women's Christian College).
+2. Passenger searches, picks her destination or a suggested stop, sees the fare split, enters her mobile number and requests a seat.
+3. Driver sees requests best match first and accepts or rejects. Accepting issues the passenger a 4-digit OTP and opens chat.
+4. From 30 minutes before departure the driver enters the OTP. The first OTP starts the ride, removes it from search and declines unanswered requests.
+5. Driver ends each passenger's ride. The passenger is asked to pay, and the ride moves to past rides.
 
-> Women's Christian College, 369X+VCM, 51, College Road, opposite Standard Chartered Bank, Subba Road Avenue, Nungambakkam, Chennai, Tamil Nadu 600006, India
-
-Exactly one endpoint must resolve to WCC. The other endpoint is entered by the user; if it is not city-qualified, the backend adds Chennai, Tamil Nadu, India as geocoding context. Google Routes API must resolve both addresses before a route is displayed. No fallback coordinates, route lines, or place records are invented.
-
-The backend returns road geometry, distance, estimated road duration, normal duration, and up to two alternatives. The app can open the origin/destination in Google Maps for turn-by-turn navigation. The embedded map uses OpenStreetMap tiles and is a route preview, not live navigation.
+Either side can cancel before the OTP is entered; passengers only until 10 minutes before departure.
+Fare = full-route seat fare x (distance travelled / driver's route distance).
 
 ## Free-only API setup
 
@@ -63,12 +64,25 @@ Set production variables in the hosting provider's secret manager, not in the im
 
 The Express app uses Helmet, a 32 KB JSON body limit, an explicit CORS allowlist in production, and a small per-process rate limit on route calculation. That rate limit is not shared across replicas; multi-instance deployments should enforce quotas at the API gateway or use shared Redis-backed rate limiting. Configure provider-level request limits, logs, uptime monitoring, and database backups.
 
-## Mobile API URL
+## Run on a physical Android phone
 
-`src/services/api/config.ts` currently targets the Android emulator in development. A physical device needs the development computer's private LAN IP on the same Wi-Fi; a production app needs the HTTPS backend domain. Replace the production placeholder with the real API URL before making a release build. The root `package-lock.json` is currently stale relative to `package.json`; run `npm install` from the repository root and commit the regenerated lockfile before relying on reproducible mobile CI or release builds.
+```sh
+cd backend
+npm ci
+npx prisma migrate deploy
+npm run dev                  # API on port 4000
+# in a second terminal, at the repository root
+npm install
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:4000 tcp:4000
+npm run android
+```
 
-## Scope and release gate
+The debug app calls the API on the same host it loads its code from, so no IP address needs editing.
+Set `GOOGLE_ROUTES_API_KEY` (and `GOOGLE_PLACES_API_KEY` for stop suggestions) in `backend/.env`.
+To run the end-to-end backend test, set `TEST_DATABASE_URL` to a throwaway migrated database before `npm test`.
 
-This branch's routing flow is individual route planning only. It does not implement operational passenger/driver matching, dispatch, booking, pickup coordination, or live location sharing. Other ride and booking modules from earlier work have not been audited or certified for production use. Do not expose them as a live transport service based on this routing work.
+## Not production ready
 
-The branch has not been deployed. This free-only setup is a hobby/test deployment, not a production-grade service: Render free compute sleeps, the Google Maps Demo Key is capped at 100 Compute Routes requests/day and is not for production, and Neon Free has resource quotas. Live traffic-aware routing is not included. The app's operational ride and booking endpoints are deliberately not mounted; only individual route planning and user-account/profile API routes are exposed. Before even a test release, set the Render secrets, apply reviewed Prisma migrations from a controlled release environment, set the actual HTTPS API URL in the mobile app, run backend/mobile checks, and complete a security/privacy review.
+There is no authentication yet (Phase 5): anyone who knows the API address can read users, bookings,
+phone numbers and OTPs, or act as another user. Use test accounts and test phone numbers only.
